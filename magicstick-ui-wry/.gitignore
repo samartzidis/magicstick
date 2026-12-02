@@ -1,0 +1,49 @@
+# Wry.Bridge copies runtime.ts from the package at build time; do not commit it.
+frontend/src/bindings/*
+
+# Dependencies
+frontend/node_modules/
+
+# Build output
+frontend/dist/
+wwwroot/
+build/
+bin/
+obj/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Vite
+frontend/.vite/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs and debug
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE / editor
+.idea/
+.vs/
+*.swp
+*.swo
+.vscode/
+*.user
+*.userosscache
+*.sln.docstates
+
+.memory
