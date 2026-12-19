@@ -28,7 +28,7 @@
             ],
             "dependsOn": ["build"],
             "problemMatcher": "$msCompile",
-            "detail": "Single-file win-x64 exe with embedded frontend (settings in Properties/PublishProfiles/FolderProfile.pubxml). Runs build first so wwwroot/ is fresh."
+            "detail": "Single-file win-x64 exe with embedded frontend (settings in Properties/PublishProfiles/FolderProfile.pubxml). Runs build first so wwwroot/ is fresh. Also writes MagicstickUI-<version>.zip next to the publish folder."
         },
         {
             "label": "watch",

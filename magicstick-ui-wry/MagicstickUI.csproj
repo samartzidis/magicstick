@@ -37,6 +37,21 @@
     <Message Importance="high" Text="MagicstickUI version $(InformationalVersion)" />
   </Target>
 
+  <!-- After a single-file publish, also zip the exe as <name>-<informational version>.zip next to the
+       publish folder, e.g. bin\Release\net10.0-windows\MagicstickUI-4.0.366+release.29a3163.zip.
+       Only the exe is zipped, so files left in the publish folder by earlier publishes stay out. -->
+  <Target Name="ZipSingleFilePublish" AfterTargets="Publish" Condition="'$(PublishSingleFile)' == 'true'">
+    <PropertyGroup>
+      <_PublishZipStaging>$(IntermediateOutputPath)publish-zip\</_PublishZipStaging>
+      <_PublishZipFile>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PublishDir)', '..', '$(AssemblyName)-$(InformationalVersion).zip'))</_PublishZipFile>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_PublishZipStaging)" />
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName).exe" DestinationFolder="$(_PublishZipStaging)" />
+    <ZipDirectory SourceDirectory="$(_PublishZipStaging)" DestinationFile="$(_PublishZipFile)" Overwrite="true" />
+    <RemoveDir Directories="$(_PublishZipStaging)" />
+    <Message Importance="high" Text="Zipped to $(_PublishZipFile)" />
+  </Target>
+
  <!-- Only on Windows Release builds -->
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows')) AND '$(Configuration)' == 'Release'">
     <OutputType>WinExe</OutputType>
