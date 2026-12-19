@@ -101,6 +101,14 @@
                 "reveal": "always",
                 "panel": "new"
             }
+        },
+        {
+            "label": "sync-public",
+            "type": "process",
+            "command": "pwsh",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/sync-public.ps1"],
+            "problemMatcher": [],
+            "detail": "One-way sync of this folder to C:\\git\\magicstick\\magicstick-ui-wry (no commit)"
         }
     ]
 }

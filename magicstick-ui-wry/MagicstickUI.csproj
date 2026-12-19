@@ -9,8 +9,33 @@
     <Nullable>disable</Nullable>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <ApplicationIcon>Assets\Icons\app.ico</ApplicationIcon>
-    <Version>4.0.0</Version>
+    <!-- MAJOR.MINOR, set by hand. MAJOR is shared with the firmware (firmware and app with the same
+         MAJOR work together): keep it in step with VERSION_MAJOR in magicstick/version.cmake. -->
+    <AppVersion>4.0</AppVersion>
+    <!-- Used where SetVersionFromGit does not run (the public copy of this project) -->
+    <VersionPrefix>$(AppVersion).0</VersionPrefix>
+    <VersionSuffix>dev</VersionSuffix>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+
+  <!-- PATCH = commit count at HEAD; informational version MAJOR.MINOR.PATCH+<configuration>.<short commit id>.
+       Only in the private repo, found by the firmware folder next to this one: in the public repo the
+       commit count would be that repo's, a different and smaller number. -->
+  <Target Name="SetVersionFromGit" BeforeTargets="GetAssemblyVersion" Condition="Exists('$(MSBuildProjectDirectory)\..\magicstick\version.cmake')">
+    <Exec Command="git rev-list --count HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitCommitCount" />
+    </Exec>
+    <Exec Command="git rev-parse --short HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitShortSha" />
+    </Exec>
+    <PropertyGroup>
+      <Version>$(AppVersion).$(_GitCommitCount)</Version>
+      <AssemblyVersion>$(Version).0</AssemblyVersion>
+      <FileVersion>$(Version).0</FileVersion>
+      <InformationalVersion>$(Version)+$(Configuration.ToLowerInvariant()).$(_GitShortSha)</InformationalVersion>
+    </PropertyGroup>
+    <Message Importance="high" Text="MagicstickUI version $(InformationalVersion)" />
+  </Target>
 
  <!-- Only on Windows Release builds -->
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows')) AND '$(Configuration)' == 'Release'">
