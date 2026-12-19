@@ -1,287 +1,86 @@
+// Editor support for the magicstick keymap language (see magicstick/docs/keymap-language.md):
+// highlighting, autocompletion and hover help.
+//
+//   # comment
+//   APPLE_KEY_EJECT = HID_KEY_DELETE          key = action
+//   [APPLE_KEY_FN]                            section: applies while the header keys are held
+//   HID_KEY_ARROW_UP = HID_KEY_PAGE_UP        key
+//   HID_KEY_F5 = HID_KEY_GUI_LEFT+HID_KEY_H   modifier keys + one key
+//   HID_KEY_F8 = HID_USAGE_CONSUMER_PLAY_PAUSE  media key
+//   HID_KEY_2 = "€"    HID_KEY_S = "Hi there"    HID_KEY_W = U+26A0,U+FE0F   text (always quoted) or code points
+//   HID_KEY_Q = "say \"hi\" in C:\\"          escapes in text: \" quote, \\ backslash
+//   HID_KEY_INSERT = none                     disable the key
+//   HID_KEY_CAPS_LOCK = layer(APPLE_KEY_FN)   layer key: sends nothing, acts as Fn for sections
+//   HID_KEY_CAPS_LOCK = overload(APPLE_KEY_FN, HID_KEY_ESCAPE)   Esc when tapped, Fn when held
+//   HID_KEY_ALT_RIGHT = layer(nav)   [nav]    named layer: lowercase name, a section and a key that turns it on
+//   HID_KEY_A = HID_KEY_B  # swap             comment: '#' outside quotes, to the end of the line
+
 import { autocompletion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 import { Extension, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, hoverTooltip } from "@codemirror/view";
+import { KEYMAP_NAMES, KeymapNameKind } from "./keymapNames";
 
-const MAGICSTICK_KEYWORDS = [
-  "get_key",
-  "set_key",
-  "find_key",
-  "set_mod",
-  "set_consumer_report",
-  "ch_key",
-  "ch_key_ex",
-  "send_unicode",
-  "send_key",
-  "end",
-  "label",
-  "goto",
+const KIND_BY_NAME = new Map<string, KeymapNameKind>(KEYMAP_NAMES.map(([name, kind]) => [name, kind]));
+
+const APPLE_KEY_INFO: Record<string, string> = {
+  APPLE_KEY_FN: "Apple Fn key (the logical Fn, after the Swap Fn/Ctrl setting). Use as a key to map, in a section header, e.g. [APPLE_KEY_FN], or in layer(APPLE_KEY_FN).",
+  APPLE_KEY_EJECT: "Apple Eject key. Use as a key to map, in a section header or in layer(...).",
+  APPLE_KEY_TOUCH_ID: "Apple Touch ID key. Use as a key to map, in a section header or in layer(...).",
+  APPLE_KEY_LOCK: "Apple Lock key. Use as a key to map, in a section header or in layer(...).",
+};
+
+const NONE_INFO = "none: disables the key. Example: HID_KEY_INSERT = none";
+const OVERLOAD_INFO =
+  "overload(LAYER, KEY): while held, acts as LAYER for section headers (like layer()); tapped on its own, sends KEY on release. Example: HID_KEY_CAPS_LOCK = overload(APPLE_KEY_FN, HID_KEY_ESCAPE).";
+const LAYER_INFO =
+  "layer(KEY): the key sends nothing and, while held, acts as KEY for section headers. Example: HID_KEY_CAPS_LOCK = layer(APPLE_KEY_FN) makes Caps Lock a second Fn key.";
+
+function infoFor(name: string, kind: KeymapNameKind): string {
+  switch (kind) {
+    case "apple":
+      return APPLE_KEY_INFO[name] ?? `Apple key: ${name}`;
+    case "modifier":
+      return `Modifier key: ${name}. Can be mapped, used in a section header, or combined in an action, e.g. ${name}+HID_KEY_H.`;
+    case "consumer":
+      return `Media key: ${name}. Actions only, e.g. HID_KEY_F8 = ${name}.`;
+    default:
+      return `Key: ${name}`;
+  }
+}
+
+const COMPLETIONS: { label: string; type: string; info: string }[] = [
+  ...KEYMAP_NAMES.map(([name, kind]) => ({
+    label: name,
+    type: kind === "apple" ? "variable" : kind === "consumer" ? "function" : "constant",
+    info: infoFor(name, kind),
+  })),
+  { label: "none", type: "keyword", info: NONE_INFO },
+  { label: "layer", type: "keyword", info: LAYER_INFO },
+  { label: "overload", type: "keyword", info: OVERLOAD_INFO },
 ];
 
-const MAGICSTICK_VARIABLES = [
-  "res",
-  "mod",
-  "apple_key_fn",
-  "apple_key_eject",
-  "apple_key_touch_id",
-  "apple_key_lock",
-];
+const INFO_BY_LABEL = new Map(COMPLETIONS.map((c) => [c.label, c.info]));
 
-const MAGICSTICK_HID_KEYS = [
-  "HID_KEY_NONE",
-  "HID_KEY_A",
-  "HID_KEY_B",
-  "HID_KEY_C",
-  "HID_KEY_D",
-  "HID_KEY_E",
-  "HID_KEY_F",
-  "HID_KEY_G",
-  "HID_KEY_H",
-  "HID_KEY_I",
-  "HID_KEY_J",
-  "HID_KEY_K",
-  "HID_KEY_L",
-  "HID_KEY_M",
-  "HID_KEY_N",
-  "HID_KEY_O",
-  "HID_KEY_P",
-  "HID_KEY_Q",
-  "HID_KEY_R",
-  "HID_KEY_S",
-  "HID_KEY_T",
-  "HID_KEY_U",
-  "HID_KEY_V",
-  "HID_KEY_W",
-  "HID_KEY_X",
-  "HID_KEY_Y",
-  "HID_KEY_Z",
-  "HID_KEY_1",
-  "HID_KEY_2",
-  "HID_KEY_3",
-  "HID_KEY_4",
-  "HID_KEY_5",
-  "HID_KEY_6",
-  "HID_KEY_7",
-  "HID_KEY_8",
-  "HID_KEY_9",
-  "HID_KEY_0",
-  "HID_KEY_ENTER",
-  "HID_KEY_ESCAPE",
-  "HID_KEY_BACKSPACE",
-  "HID_KEY_TAB",
-  "HID_KEY_SPACE",
-  "HID_KEY_MINUS",
-  "HID_KEY_EQUAL",
-  "HID_KEY_BRACKET_LEFT",
-  "HID_KEY_BRACKET_RIGHT",
-  "HID_KEY_BACKSLASH",
-  "HID_KEY_EUROPE_1",
-  "HID_KEY_SEMICOLON",
-  "HID_KEY_APOSTROPHE",
-  "HID_KEY_GRAVE",
-  "HID_KEY_COMMA",
-  "HID_KEY_PERIOD",
-  "HID_KEY_SLASH",
-  "HID_KEY_CAPS_LOCK",
-  "HID_KEY_F1",
-  "HID_KEY_F2",
-  "HID_KEY_F3",
-  "HID_KEY_F4",
-  "HID_KEY_F5",
-  "HID_KEY_F6",
-  "HID_KEY_F7",
-  "HID_KEY_F8",
-  "HID_KEY_F9",
-  "HID_KEY_F10",
-  "HID_KEY_F11",
-  "HID_KEY_F12",
-  "HID_KEY_PRINT_SCREEN",
-  "HID_KEY_SCROLL_LOCK",
-  "HID_KEY_PAUSE",
-  "HID_KEY_INSERT",
-  "HID_KEY_HOME",
-  "HID_KEY_PAGE_UP",
-  "HID_KEY_DELETE",
-  "HID_KEY_END",
-  "HID_KEY_PAGE_DOWN",
-  "HID_KEY_ARROW_RIGHT",
-  "HID_KEY_ARROW_LEFT",
-  "HID_KEY_ARROW_DOWN",
-  "HID_KEY_ARROW_UP",
-  "HID_KEY_NUM_LOCK",
-  "HID_KEY_KEYPAD_DIVIDE",
-  "HID_KEY_KEYPAD_MULTIPLY",
-  "HID_KEY_KEYPAD_SUBTRACT",
-  "HID_KEY_KEYPAD_ADD",
-  "HID_KEY_KEYPAD_ENTER",
-  "HID_KEY_KEYPAD_1",
-  "HID_KEY_KEYPAD_2",
-  "HID_KEY_KEYPAD_3",
-  "HID_KEY_KEYPAD_4",
-  "HID_KEY_KEYPAD_5",
-  "HID_KEY_KEYPAD_6",
-  "HID_KEY_KEYPAD_7",
-  "HID_KEY_KEYPAD_8",
-  "HID_KEY_KEYPAD_9",
-  "HID_KEY_KEYPAD_0",
-  "HID_KEY_KEYPAD_DECIMAL",
-  "HID_KEY_EUROPE_2",
-  "HID_KEY_APPLICATION",
-  "HID_KEY_POWER",
-  "HID_KEY_KEYPAD_EQUAL",
-  "HID_KEY_F13",
-  "HID_KEY_F14",
-  "HID_KEY_F15",
-  "HID_KEY_F16",
-  "HID_KEY_F17",
-  "HID_KEY_F18",
-  "HID_KEY_F19",
-  "HID_KEY_F20",
-  "HID_KEY_F21",
-  "HID_KEY_F22",
-  "HID_KEY_F23",
-  "HID_KEY_F24",
-  "HID_KEY_EXECUTE",
-  "HID_KEY_HELP",
-  "HID_KEY_MENU",
-  "HID_KEY_SELECT",
-  "HID_KEY_STOP",
-  "HID_KEY_AGAIN",
-  "HID_KEY_UNDO",
-  "HID_KEY_CUT",
-  "HID_KEY_COPY",
-  "HID_KEY_PASTE",
-  "HID_KEY_FIND",
-  "HID_KEY_MUTE",
-  "HID_KEY_VOLUME_UP",
-  "HID_KEY_VOLUME_DOWN",
-  "HID_KEY_LOCKING_CAPS_LOCK",
-  "HID_KEY_LOCKING_NUM_LOCK",
-  "HID_KEY_LOCKING_SCROLL_LOCK",
-  "HID_KEY_KEYPAD_COMMA",
-  "HID_KEY_KEYPAD_EQUAL_SIGN",
-  "HID_KEY_KANJI1",
-  "HID_KEY_KANJI2",
-  "HID_KEY_KANJI3",
-  "HID_KEY_KANJI4",
-  "HID_KEY_KANJI5",
-  "HID_KEY_KANJI6",
-  "HID_KEY_KANJI7",
-  "HID_KEY_KANJI8",
-  "HID_KEY_KANJI9",
-  "HID_KEY_LANG1",
-  "HID_KEY_LANG2",
-  "HID_KEY_LANG3",
-  "HID_KEY_LANG4",
-  "HID_KEY_LANG5",
-  "HID_KEY_LANG6",
-  "HID_KEY_LANG7",
-  "HID_KEY_LANG8",
-  "HID_KEY_LANG9",
-  "HID_KEY_ALTERNATE_ERASE",
-  "HID_KEY_SYSREQ_ATTENTION",
-  "HID_KEY_CANCEL",
-  "HID_KEY_CLEAR",
-  "HID_KEY_PRIOR",
-  "HID_KEY_RETURN",
-  "HID_KEY_SEPARATOR",
-  "HID_KEY_OUT",
-  "HID_KEY_OPER",
-  "HID_KEY_CLEAR_AGAIN",
-  "HID_KEY_CRSEL_PROPS",
-  "HID_KEY_EXSEL",
-  "HID_KEY_CONTROL_LEFT",
-  "HID_KEY_SHIFT_LEFT",
-  "HID_KEY_ALT_LEFT",
-  "HID_KEY_GUI_LEFT",
-  "HID_KEY_CONTROL_RIGHT",
-  "HID_KEY_SHIFT_RIGHT",
-  "HID_KEY_ALT_RIGHT",
-  "HID_KEY_GUI_RIGHT",
-];
+// Named layers: lowercase names (key names are in capitals), except the keywords
+const LAYER_NAME = /^[a-z][a-z0-9_]*$/;
+const KEYWORDS = new Set(["none", "layer", "overload"]);
+const isLayerName = (word: string) => LAYER_NAME.test(word) && !KEYWORDS.has(word);
 
-const MAGICSTICK_MODIFIERS = [
-  "KEYBOARD_MODIFIER_LEFTCTRL",
-  "KEYBOARD_MODIFIER_LEFTSHIFT",
-  "KEYBOARD_MODIFIER_LEFTALT",
-  "KEYBOARD_MODIFIER_LEFTGUI",
-  "KEYBOARD_MODIFIER_RIGHTCTRL",
-  "KEYBOARD_MODIFIER_RIGHTSHIFT",
-  "KEYBOARD_MODIFIER_RIGHTALT",
-  "KEYBOARD_MODIFIER_RIGHTGUI",
-];
+function layerInfo(name: string): string {
+  return `Named layer ${name}: its lines follow the [${name}] header, and a key turns it on with layer(${name}) or overload(${name}, KEY).`;
+}
 
-const MAGICSTICK_CONSUMER = [
-  "HID_USAGE_CONSUMER_CONTROL",
-  "HID_USAGE_CONSUMER_POWER",
-  "HID_USAGE_CONSUMER_RESET",
-  "HID_USAGE_CONSUMER_SLEEP",
-  "HID_USAGE_CONSUMER_BRIGHTNESS_INCREMENT",
-  "HID_USAGE_CONSUMER_BRIGHTNESS_DECREMENT",
-  "HID_USAGE_CONSUMER_WIRELESS_RADIO_CONTROLS",
-  "HID_USAGE_CONSUMER_WIRELESS_RADIO_BUTTONS",
-  "HID_USAGE_CONSUMER_WIRELESS_RADIO_LED",
-  "HID_USAGE_CONSUMER_WIRELESS_RADIO_SLIDER_SWITCH",
-  "HID_USAGE_CONSUMER_PLAY_PAUSE",
-  "HID_USAGE_CONSUMER_SCAN_NEXT",
-  "HID_USAGE_CONSUMER_SCAN_PREVIOUS",
-  "HID_USAGE_CONSUMER_STOP",
-  "HID_USAGE_CONSUMER_VOLUME",
-  "HID_USAGE_CONSUMER_MUTE",
-  "HID_USAGE_CONSUMER_BASS",
-  "HID_USAGE_CONSUMER_TREBLE",
-  "HID_USAGE_CONSUMER_BASS_BOOST",
-  "HID_USAGE_CONSUMER_VOLUME_INCREMENT",
-  "HID_USAGE_CONSUMER_VOLUME_DECREMENT",
-  "HID_USAGE_CONSUMER_BASS_INCREMENT",
-  "HID_USAGE_CONSUMER_BASS_DECREMENT",
-  "HID_USAGE_CONSUMER_TREBLE_INCREMENT",
-  "HID_USAGE_CONSUMER_TREBLE_DECREMENT",
-  "HID_USAGE_CONSUMER_AL_CONSUMER_CONTROL_CONFIGURATION",
-  "HID_USAGE_CONSUMER_AL_EMAIL_READER",
-  "HID_USAGE_CONSUMER_AL_CALCULATOR",
-  "HID_USAGE_CONSUMER_AL_LOCAL_BROWSER",
-  "HID_USAGE_CONSUMER_AC_SEARCH",
-  "HID_USAGE_CONSUMER_AC_HOME",
-  "HID_USAGE_CONSUMER_AC_BACK",
-  "HID_USAGE_CONSUMER_AC_FORWARD",
-  "HID_USAGE_CONSUMER_AC_STOP",
-  "HID_USAGE_CONSUMER_AC_REFRESH",
-  "HID_USAGE_CONSUMER_AC_BOOKMARKS",
-  "HID_USAGE_CONSUMER_AC_PAN",
-];
-
-const MAGICSTICK_COMPLETIONS: { label: string; type: string; info: string }[] = [
-  { label: "get_key", type: "function", info: "get_key(position). Get currently pressed key code at specified key position [1-5]." },
-  { label: "set_key", type: "function", info: "set_key(position, value). Set key code at specified key position [1-5], or [0] for next free position." },
-  { label: "find_key", type: "function", info: "find_key(value). Find position where the specified key is pressed." },
-  { label: "set_mod", type: "function", info: "set_mod(value). Set currently pressed modifier value." },
-  { label: "set_consumer_report", type: "function", info: "set_consumer_report(value). Set a HID consumer report." },
-  { label: "ch_key", type: "function", info: "ch_key(from, to). Replace key code 'from' (if pressed) with key code 'to'." },
-  { label: "ch_key_ex", type: "function", info: "ch_key_ex(mod_from, key_from, mod_to, key_to). Replace key with modifier match." },
-  { label: "send_unicode", type: "function", info: "send_unicode(value). Send a Unicode code point (decimal value)." },
-  { label: "send_key", type: "function", info: "send_key(mod, value). Asynchronously sends an independent key stroke." },
-  { label: "end", type: "keyword", info: "Special 'end' label." },
-  { label: "label", type: "keyword", info: "Define a label." },
-  { label: "goto", type: "keyword", info: "Go to a defined label." },
-  { label: "res", type: "variable", info: "Holds the evaluation result of the current action." },
-  { label: "mod", type: "variable", info: "The currently pressed modifier value." },
-  { label: "apple_key_fn", type: "variable", info: "1 when Apple 'fn' key is pressed, 0 otherwise." },
-  { label: "apple_key_eject", type: "variable", info: "1 when Apple 'Eject' key is pressed." },
-  { label: "apple_key_touch_id", type: "variable", info: "1 when Apple 'Touch ID' key is pressed." },
-  { label: "apple_key_lock", type: "variable", info: "1 when Apple 'Lock' key is pressed." },
-];
-
-MAGICSTICK_HID_KEYS.forEach((key) => {
-  MAGICSTICK_COMPLETIONS.push({ label: key, type: "constant", info: `HID key constant: ${key}` });
-});
-MAGICSTICK_MODIFIERS.forEach((modifier) => {
-  MAGICSTICK_COMPLETIONS.push({ label: modifier, type: "constant", info: `Keyboard modifier: ${modifier}` });
-});
-MAGICSTICK_CONSUMER.forEach((consumer) => {
-  MAGICSTICK_COMPLETIONS.push({ label: consumer, type: "constant", info: `Consumer usage: ${consumer}` });
-});
-
-const INFO_BY_LABEL = new Map(MAGICSTICK_COMPLETIONS.map((c) => [c.label, c.info]));
+/// Layer names used in the document: in section headers and as the layer of layer() and overload()
+function layerNamesIn(doc: string): string[] {
+  const names = new Set<string>();
+  for (const line of doc.split("\n")) {
+    const code = line.replace(/"(?:[^"\\]|\\.)*"?/g, "").replace(/#.*/, "");
+    const header = code.match(/^\s*\[([^\]]*)\]/);
+    if (header) for (const part of header[1].split("+")) if (isLayerName(part.trim())) names.add(part.trim());
+    for (const m of code.matchAll(/\b(?:layer|overload)\s*\(\s*([a-z][a-z0-9_]*)/g)) if (isLayerName(m[1])) names.add(m[1]);
+  }
+  return [...names];
+}
 
 function getWordAtPos(view: EditorView, pos: number): { word: string; from: number; to: number } | null {
   const line = view.state.doc.lineAt(pos);
@@ -299,7 +98,7 @@ function getWordAtPos(view: EditorView, pos: number): { word: string; from: numb
 function magicstickHoverTooltip(view: EditorView, pos: number): { pos: number; end: number; create: () => { dom: HTMLElement } } | null {
   const at = getWordAtPos(view, pos);
   if (!at) return null;
-  const info = INFO_BY_LABEL.get(at.word);
+  const info = INFO_BY_LABEL.get(at.word) ?? (isLayerName(at.word) ? layerInfo(at.word) : undefined);
   if (!info) return null;
   return {
     pos: at.from,
@@ -321,18 +120,87 @@ function magicstickCompletions(context: CompletionContext): CompletionResult | n
   const word = context.matchBefore(/\w*/);
   if (!word) return null;
   if (word.from === word.to && !context.explicit) return null;
-  const options = MAGICSTICK_COMPLETIONS.filter((c) =>
-    c.label.toLowerCase().includes(word.text.toLowerCase())
-  );
+  const layers = layerNamesIn(context.state.doc.toString())
+    .filter((name) => name !== word.text)
+    .map((name) => ({ label: name, type: "class", info: layerInfo(name) }));
+  const options = [...layers, ...COMPLETIONS].filter((c) => c.label.toLowerCase().includes(word.text.toLowerCase()));
   return { from: word.from, options };
 }
 
 const commentDecoration = Decoration.mark({ class: "cm-comment" });
 const keywordDecoration = Decoration.mark({ class: "cm-keyword" });
-const variableDecoration = Decoration.mark({ class: "cm-variable" });
+const appleKeyDecoration = Decoration.mark({ class: "cm-variable" });
 const hidKeyDecoration = Decoration.mark({ class: "cm-hid-key" });
 const modifierDecoration = Decoration.mark({ class: "cm-modifier" });
 const consumerDecoration = Decoration.mark({ class: "cm-consumer" });
+const textDecoration = Decoration.mark({ class: "cm-text" });
+const layerNameDecoration = Decoration.mark({ class: "cm-layer-name" });
+
+const DECORATION_BY_KIND: Record<KeymapNameKind, Decoration> = {
+  key: hidKeyDecoration,
+  modifier: modifierDecoration,
+  consumer: consumerDecoration,
+  apple: appleKeyDecoration,
+};
+
+type Mark = { from: number; to: number; deco: Decoration };
+
+/// Marks for one line, in document order. Scans the line the way the firmware's tokenizer does:
+/// '#' outside quotes starts a comment, text ends at the next unescaped quote.
+function markLine(text: string, base: number): Mark[] {
+  const marks: Mark[] = [];
+  const mark = (from: number, to: number, deco: Decoration) => marks.push({ from: base + from, to: base + to, deco });
+  const isNameChar = (c: string) => /[A-Za-z0-9_]/.test(c);
+
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+
+    // Comment, to the end of the line
+    if (c === "#") {
+      mark(i, text.length, commentDecoration);
+      break;
+    }
+
+    // Text: up to the next unescaped quote (to the end of the line if there is none)
+    if (c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      j = Math.min(j + 1, text.length);
+      mark(i, j, textDecoration);
+      i = j;
+      continue;
+    }
+
+    // Code point: U+XXXX
+    if (c === "U" && text[i + 1] === "+") {
+      let j = i + 2;
+      while (j < text.length && isNameChar(text[j])) j++;
+      mark(i, j, textDecoration);
+      i = j;
+      continue;
+    }
+
+    // Name: a key, media key, Apple key, keyword or layer name
+    if (isNameChar(c)) {
+      let j = i + 1;
+      while (j < text.length && isNameChar(text[j])) j++;
+      const word = text.slice(i, j);
+      const kind = KIND_BY_NAME.get(word);
+      if (kind) mark(i, j, DECORATION_BY_KIND[kind]);
+      else if (KEYWORDS.has(word)) mark(i, j, keywordDecoration);
+      else if (isLayerName(word)) mark(i, j, layerNameDecoration);
+      i = j;
+      continue;
+    }
+
+    // Section header brackets
+    if (c === "[" || c === "]") mark(i, i + 1, keywordDecoration);
+    i++;
+  }
+
+  return marks;
+}
 
 const magicstickHighlightingPlugin = ViewPlugin.fromClass(
   class {
@@ -347,25 +215,11 @@ const magicstickHighlightingPlugin = ViewPlugin.fromClass(
     }
     buildDecorations(view: EditorView): DecorationSet {
       const builder = new RangeSetBuilder<Decoration>();
-      const text = view.state.doc.toString();
-      const lines = text.split("\n");
+      const lines = view.state.doc.toString().split("\n");
       let offset = 0;
       for (const line of lines) {
-        if (line.trim().startsWith("#")) {
-          builder.add(offset, offset + line.length, commentDecoration);
-          offset += line.length + 1;
-          continue;
-        }
-        const words = line.split(/\b/);
-        let wordOffset = offset;
-        for (const word of words) {
-          const trimmed = word.trim();
-          if (MAGICSTICK_KEYWORDS.includes(trimmed)) builder.add(wordOffset, wordOffset + word.length, keywordDecoration);
-          else if (MAGICSTICK_VARIABLES.includes(trimmed)) builder.add(wordOffset, wordOffset + word.length, variableDecoration);
-          else if (MAGICSTICK_HID_KEYS.includes(trimmed)) builder.add(wordOffset, wordOffset + word.length, hidKeyDecoration);
-          else if (MAGICSTICK_MODIFIERS.includes(trimmed)) builder.add(wordOffset, wordOffset + word.length, modifierDecoration);
-          else if (MAGICSTICK_CONSUMER.includes(trimmed)) builder.add(wordOffset, wordOffset + word.length, consumerDecoration);
-          wordOffset += word.length;
+        for (const mark of markLine(line, offset)) {
+          if (mark.to > mark.from) builder.add(mark.from, mark.to, mark.deco);
         }
         offset += line.length + 1;
       }

@@ -1,11 +1,14 @@
-import { redo, selectAll, undo } from "@codemirror/commands";
-import CodeMirror, { type ReactCodeMirrorRef } from "@uiw/react-codemirror";
+import { redo, redoDepth, selectAll, undo, undoDepth } from "@codemirror/commands";
+import type { EditorState } from "@codemirror/state";
+import CodeMirror, { type ReactCodeMirrorRef, type ViewUpdate } from "@uiw/react-codemirror";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as DeviceManagerService from "../bindings/DeviceManagerService";
 import type { GetKeymapResult } from "../bindings/models";
 import { magicstick } from "../lib/magicstickLang";
 
 interface KeymapPageProps {
+  /** Serial of the selected device; the keymap is dropped and reloaded when it changes. */
+  serial: string;
   isDeviceOpened: boolean;
 }
 
@@ -22,7 +25,7 @@ function usePrefersDark(): boolean {
   return dark;
 }
 
-export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
+export function KeymapPage({ serial, isDeviceOpened }: KeymapPageProps) {
   const prefersDark = usePrefersDark();
   const [keymap, setKeymap] = useState<GetKeymapResult | null>(null);
   const [editorContent, setEditorContent] = useState("");
@@ -31,11 +34,28 @@ export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const isLoadingRef = useRef(false);
+  // Bumped on device change so a load or save still running for the previous device is ignored.
+  const deviceGenRef = useRef(0);
   const editorRef = useRef<ReactCodeMirrorRef>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
 
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
+
+  // Undo/Redo are enabled only when the editor's history has something to undo or redo.
+  // The editor is recreated on every load, so a freshly loaded keymap starts with no history.
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+  const syncHistory = useCallback((state: EditorState) => {
+    setCanUndo(undoDepth(state) > 0);
+    setCanRedo(redoDepth(state) > 0);
+  }, []);
+  const onEditorUpdate = useCallback(
+    (update: ViewUpdate) => {
+      if (update.transactions.length > 0) syncHistory(update.state);
+    },
+    [syncHistory]
+  );
 
   useEffect(() => {
     if (!contextMenu) return;
@@ -100,18 +120,22 @@ export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
   const loadKeymap = async (defaults = false) => {
     if (!isDeviceOpened) return;
     if (isLoadingRef.current) return;
+    const gen = deviceGenRef.current;
     isLoadingRef.current = true;
     setIsLoading(true);
     setError(null);
     setInfo(null);
     try {
       await new Promise((r) => setTimeout(r, 500));
+      if (gen !== deviceGenRef.current) return;
       const result = await DeviceManagerService.GetKeymap(defaults);
+      if (gen !== deviceGenRef.current) return;
       if (result?.items) {
         setKeymap(result);
         setEditorContent(result.items.join("\n"));
       }
     } catch (err) {
+      if (gen !== deviceGenRef.current) return;
       const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes("timeout")) {
         setError(
@@ -121,19 +145,26 @@ export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
         setError(`Failed to load keymap: ${msg}`);
       }
     } finally {
-      isLoadingRef.current = false;
-      setIsLoading(false);
+      if (gen === deviceGenRef.current) {
+        isLoadingRef.current = false;
+        setIsLoading(false);
+      }
     }
   };
 
   const saveKeymap = async () => {
     if (!isDeviceOpened) return;
+    const gen = deviceGenRef.current;
     setIsSaving(true);
     setError(null);
     setInfo(null);
     try {
-      const lines = editorContent.split("\n").filter((line) => line.trim() !== "");
+      // Send the lines as typed, blank lines included, so the device's "Line: N" errors match the
+      // editor's line numbers (the device ignores blank lines). Only trailing blank lines are dropped.
+      const lines = editorContent.split("\n");
+      while (lines.length > 0 && lines[lines.length - 1].trim() === "") lines.pop();
       const result = await DeviceManagerService.SetKeymap(lines);
+      if (gen !== deviceGenRef.current) return;
       if (result.success) {
         setInfo("Keymap saved successfully.");
         if (keymap) setKeymap({ ...keymap, items: lines });
@@ -141,12 +172,26 @@ export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
         setError(result.error ? `Failed to apply keymap: ${result.error}` : "Failed to apply keymap.");
       }
     } catch (err) {
+      if (gen !== deviceGenRef.current) return;
       const msg = err instanceof Error ? err.message : String(err);
       setError(`Failed to apply keymap: ${msg}`);
     } finally {
-      setIsSaving(false);
+      if (gen === deviceGenRef.current) setIsSaving(false);
     }
   };
+
+  // A different device was selected: drop the previous device's keymap. The load effect below
+  // reloads it once the new device is open (useDeviceConnection reports it closed until then).
+  useEffect(() => {
+    deviceGenRef.current++;
+    isLoadingRef.current = false;
+    setIsLoading(false);
+    setIsSaving(false);
+    setKeymap(null);
+    setEditorContent("");
+    setError(null);
+    setInfo(null);
+  }, [serial]);
 
   useEffect(() => {
     if (isDeviceOpened && !keymap && !isLoadingRef.current) {
@@ -191,15 +236,7 @@ export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
         <p className="text-gray-500 dark:text-gray-400 py-4 m-0">Loading…</p>
       ) : keymap ? (
         <div className="flex flex-col gap-3 flex-1 min-h-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-medium m-0 mb-0.5">
-                {keymap.items.length} entries.
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400 m-0">
-                One magicstick keymap command per line.
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex gap-2">
               <button
                 type="button"
@@ -207,7 +244,8 @@ export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
                   const view = editorRef.current?.view;
                   if (view) undo(view);
                 }}
-                className="px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
+                disabled={!canUndo}
+                className="px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 enabled:hover:bg-gray-50 dark:enabled:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
                 title="Undo (Ctrl+Z)"
               >
                 Undo
@@ -218,7 +256,8 @@ export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
                   const view = editorRef.current?.view;
                   if (view) redo(view);
                 }}
-                className="px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
+                disabled={!canRedo}
+                className="px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 enabled:hover:bg-gray-50 dark:enabled:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
                 title="Redo (Ctrl+Y)"
               >
                 Redo
@@ -237,10 +276,12 @@ export function KeymapPage({ isDeviceOpened }: KeymapPageProps) {
               ref={editorRef}
               value={editorContent}
               onChange={setEditorContent}
+              onUpdate={onEditorUpdate}
+              onCreateEditor={(_view, state) => syncHistory(state)}
               theme={prefersDark ? "dark" : "light"}
               extensions={[magicstick()]}
-              basicSetup={{ lineNumbers: true }}
-              placeholder="Enter key mappings, one per line…"
+              basicSetup={{ lineNumbers: true, closeBrackets: false }}
+              placeholder="For example: HID_KEY_ARROW_UP = HID_KEY_PAGE_UP"
               height="100%"
             />
             {contextMenu && (

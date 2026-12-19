@@ -1,53 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import * as AppService from "../bindings/AppService";
 import * as DeviceManagerService from "../bindings/DeviceManagerService";
+import { Checkbox } from "../components/Checkbox";
 import type { DeviceSettings } from "../types";
 
-interface SettingsPageProps {
+interface DeviceSettingsPageProps {
+  /** Serial of the selected device; its settings are dropped and reloaded when it changes. */
+  serial: string;
   isDeviceOpened: boolean;
 }
 
-function Checkbox({
-  id,
-  label,
-  description,
-  checked,
-  onChange,
-  disabled,
-}: {
-  id: string;
-  label: string;
-  description?: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <input
-        type="checkbox"
-        id={id}
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        disabled={disabled}
-        className="mt-1 h-4 w-4 rounded border-gray-300 dark:border-gray-600 accent-indigo-500"
-      />
-      <div>
-        <label htmlFor={id} className="font-medium text-sm cursor-pointer">
-          {label}
-        </label>
-        {description && (
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 m-0">{description}</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function SettingsPage({ isDeviceOpened }: SettingsPageProps) {
-  const [isWindows, setIsWindows] = useState(false);
-  const [autoStart, setAutoStart] = useState(false);
-  const [startMinimized, setStartMinimized] = useState(false);
+export function DeviceSettingsPage({ serial, isDeviceOpened }: DeviceSettingsPageProps) {
   const [settings, setSettings] = useState<DeviceSettings | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -55,10 +17,13 @@ export function SettingsPage({ isDeviceOpened }: SettingsPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const isLoadingRef = useRef(false);
+  // Bumped on device change so a load or apply still running for the previous device is ignored.
+  const deviceGenRef = useRef(0);
 
   const loadSettings = useCallback(async () => {
     if (!isDeviceOpened || isLoadingRef.current) return;
 
+    const gen = deviceGenRef.current;
     isLoadingRef.current = true;
     setIsLoading(true);
     setError(null);
@@ -67,27 +32,33 @@ export function SettingsPage({ isDeviceOpened }: SettingsPageProps) {
     try {
       // Small delay to ensure RPC connection is ready
       await new Promise((resolve) => setTimeout(resolve, 500));
+      if (gen !== deviceGenRef.current) return;
       const result = await DeviceManagerService.GetSettings();
+      if (gen !== deviceGenRef.current) return;
       setSettings(result);
     } catch (e) {
+      if (gen !== deviceGenRef.current) return;
       setError(`Failed to load settings: ${(e as Error).message}`);
     } finally {
-      isLoadingRef.current = false;
-      setIsLoading(false);
+      if (gen === deviceGenRef.current) {
+        isLoadingRef.current = false;
+        setIsLoading(false);
+      }
     }
   }, [isDeviceOpened]);
 
-  // Detect Windows so we can show/hide the "Start with Windows" section
+  // A different device was selected: drop the previous device's settings. The load effect below
+  // reloads them once the new device is open (useDeviceConnection reports it closed until then).
   useEffect(() => {
-    AppService.IsWindows().then(setIsWindows).catch(() => {});
-  }, []);
-
-  // Load app auto-start and start-minimized on mount (Windows only)
-  useEffect(() => {
-    if (!isWindows) return;
-    AppService.GetAutoStart().then(setAutoStart).catch(() => {});
-    AppService.GetStartMinimized().then(setStartMinimized).catch(() => {});
-  }, [isWindows]);
+    deviceGenRef.current++;
+    isLoadingRef.current = false;
+    setIsLoading(false);
+    setIsSaving(false);
+    setIsSavingConfig(false);
+    setSettings(null);
+    setError(null);
+    setInfo(null);
+  }, [serial]);
 
   // Load device settings when page mounts and device is opened
   useEffect(() => {
@@ -96,55 +67,43 @@ export function SettingsPage({ isDeviceOpened }: SettingsPageProps) {
     }
   }, [isDeviceOpened, settings, loadSettings]);
 
-  const handleAutoStartChange = useCallback(async (checked: boolean) => {
-    try {
-      await AppService.SetAutoStart(checked);
-      setAutoStart(checked);
-    } catch {
-      setError("Failed to update start with Windows setting.");
-    }
-  }, []);
-
-  const handleStartMinimizedChange = useCallback(async (checked: boolean) => {
-    try {
-      await AppService.SetStartMinimized(checked);
-      setStartMinimized(checked);
-    } catch {
-      setError("Failed to update start minimized setting.");
-    }
-  }, []);
-
   const applySettings = useCallback(async () => {
     if (!settings || !isDeviceOpened) return;
 
+    const gen = deviceGenRef.current;
     setIsSaving(true);
     setError(null);
     setInfo(null);
 
     try {
       await DeviceManagerService.ApplySettings(settings);
+      if (gen !== deviceGenRef.current) return;
       setInfo("Settings applied successfully.");
     } catch (e) {
+      if (gen !== deviceGenRef.current) return;
       setError(`Failed to apply settings: ${(e as Error).message}`);
     } finally {
-      setIsSaving(false);
+      if (gen === deviceGenRef.current) setIsSaving(false);
     }
   }, [settings, isDeviceOpened]);
 
   const saveConfig = useCallback(async () => {
     if (!isDeviceOpened) return;
 
+    const gen = deviceGenRef.current;
     setIsSavingConfig(true);
     setError(null);
     setInfo(null);
 
     try {
       await DeviceManagerService.SaveConfig();
+      if (gen !== deviceGenRef.current) return;
       setInfo("Configuration saved to device memory.");
     } catch (e) {
+      if (gen !== deviceGenRef.current) return;
       setError(`Failed to save configuration: ${(e as Error).message}`);
     } finally {
-      setIsSavingConfig(false);
+      if (gen === deviceGenRef.current) setIsSavingConfig(false);
     }
   }, [isDeviceOpened]);
 
@@ -169,27 +128,6 @@ export function SettingsPage({ isDeviceOpened }: SettingsPageProps) {
         </div>
       )}
 
-      {/* Application (Windows only) */}
-      {isWindows && (
-        <div className="py-5 px-6 border border-gray-200 dark:border-[#3a3a3a] rounded-lg bg-black/[0.02] dark:bg-white/[0.03]">
-          <h3 className="text-base font-semibold mb-4 m-0">Application</h3>
-          <Checkbox
-            id="auto-start"
-            label="Automatically start with Windows"
-            description="Launch MagicStick when you sign in to Windows."
-            checked={autoStart}
-            onChange={handleAutoStartChange}
-          />
-          <Checkbox
-            id="start-minimized"
-            label="Start minimized"
-            description="Hide the window at startup. Open it from the tray icon."
-            checked={startMinimized}
-            onChange={handleStartMinimizedChange}
-          />
-        </div>
-      )}
-
       {/* Device Settings - only when device is opened */}
       {!isDeviceOpened ? (
         <div className="py-5 px-6 border border-gray-200 dark:border-[#3a3a3a] rounded-lg bg-black/[0.02] dark:bg-white/[0.03]">
@@ -205,8 +143,6 @@ export function SettingsPage({ isDeviceOpened }: SettingsPageProps) {
         <>
       {/* Device Settings */}
       <div className="py-5 px-6 border border-gray-200 dark:border-[#3a3a3a] rounded-lg bg-black/[0.02] dark:bg-white/[0.03]">
-        <h3 className="text-base font-semibold mb-4 m-0">Device Settings</h3>
-
         {settings ? (
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-4">

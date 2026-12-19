@@ -25,6 +25,8 @@
 .keymap-editor .cm-hid-key { color: #a31515; }
 .keymap-editor .cm-modifier { color: #795e26; }
 .keymap-editor .cm-consumer { color: #0451a5; }
+.keymap-editor .cm-text { color: #098658; }
+.keymap-editor .cm-layer-name { color: #001080; font-style: italic; }
 
 /* Keymap editor: dark mode overrides */
 @media (prefers-color-scheme: dark) {
@@ -34,6 +36,8 @@
   .keymap-editor .cm-hid-key { color: #ce9178; }
   .keymap-editor .cm-modifier { color: #dcdcaa; }
   .keymap-editor .cm-consumer { color: #4ec9b0; }
+  .keymap-editor .cm-text { color: #b5cea8; }
+  .keymap-editor .cm-layer-name { color: #9cdcfe; }
   .keymap-editor .cm-editor,
   .keymap-editor .cm-scroller,
   .keymap-editor .cm-gutters {

@@ -14,34 +14,21 @@
             "problemMatcher": "$msCompile"
         },
         {
-            "label": "publish",
-            "command": "dotnet",
-            "type": "process",
-            "args": [
-                "publish",
-                "${workspaceFolder}/MagicstickUI.slnx",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary;ForceNoAlign"
-            ],
-            "problemMatcher": "$msCompile"
-        },
-        {
             "label": "publish-single-file",
             "type": "process",
             "command": "dotnet",
             "args": [
-              "publish",
-              "${workspaceFolder}/MagicstickUI.slnx",
-              "-c",
-              "Release",
-              "-r",
-              "win-x64",
-              "--no-self-contained",
-              "-p:PublishSingleFile=true",
-              "-p:WryBridgeEmbedFrontend=true"
+                "publish",
+                "${workspaceFolder}/MagicstickUI.csproj",
+                "-c",
+                "Release",
+                "-p:PublishProfile=FolderProfile",
+                "/property:GenerateFullPaths=true",
+                "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
+            "dependsOn": ["build"],
             "problemMatcher": "$msCompile",
-            "detail": "Publish as single-file exe with embedded frontend"
+            "detail": "Single-file win-x64 exe with embedded frontend (settings in Properties/PublishProfiles/FolderProfile.pubxml). Runs build first so wwwroot/ is fresh."
         },
         {
             "label": "watch",
@@ -51,9 +38,52 @@
                 "watch",
                 "run",
                 "--project",
-                "${workspaceFolder}/MagicstickUI.slnx"
+                "${workspaceFolder}/MagicstickUI.csproj"
             ],
             "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "frontend-dev",
+            "type": "process",
+            "command": "npm",
+            "args": ["run", "dev", "--", "--port", "5173", "--strictPort"],
+            "options": {
+                "cwd": "${workspaceFolder}/frontend"
+            },
+            "windows": {
+                "command": "npm.cmd"
+            },
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "vite",
+                "pattern": { "regexp": "^__never_matches__$" },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "VITE",
+                    "endsPattern": "ready in"
+                }
+            },
+            "detail": "Vite dev server with hot reload for the frontend (port 5173)"
+        },
+        {
+            "label": "watch-dev",
+            "type": "process",
+            "command": "dotnet",
+            "args": [
+                "watch",
+                "run",
+                "--project",
+                "${workspaceFolder}/MagicstickUI.csproj"
+            ],
+            "options": {
+                "env": {
+                    "WRY_DEV_URL": "http://localhost:5173",
+                    "WryBridgeSkipFrontendBuild": "true"
+                }
+            },
+            "dependsOn": ["frontend-dev"],
+            "problemMatcher": "$msCompile",
+            "detail": "dotnet watch with the frontend served live by Vite (hot reload for .tsx/.css)"
         },
         {
             "label": "run",

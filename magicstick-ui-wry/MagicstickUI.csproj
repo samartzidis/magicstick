@@ -9,7 +9,7 @@
     <Nullable>disable</Nullable>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <ApplicationIcon>Assets\Icons\app.ico</ApplicationIcon>
-    <Version>3.2.1</Version>
+    <Version>4.0.0</Version>
   </PropertyGroup>
 
  <!-- Only on Windows Release builds -->

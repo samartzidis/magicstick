@@ -4,16 +4,18 @@ import { useDeviceConnection } from "./hooks/useDeviceConnection";
 import { useTrayIcon } from "./hooks/useTrayIcon";
 import { DeviceSelector } from "./components/DeviceSelector";
 import { DeviceInfoPage } from "./pages/DeviceInfoPage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { DeviceSettingsPage } from "./pages/DeviceSettingsPage";
 import { KeymapPage } from "./pages/KeymapPage";
+import { ApplicationSettingsPage } from "./pages/ApplicationSettingsPage";
 import appIcon from "./assets/app.png";
 
-type Page = "device-info" | "settings" | "keymap";
+type Page = "device-info" | "device-settings" | "keymap" | "app-settings";
 
 const tabs: { id: Page; label: string }[] = [
   { id: "device-info", label: "Device Info" },
-  { id: "settings", label: "Settings" },
-  { id: "keymap", label: "Keymap" },
+  { id: "device-settings", label: "Device Settings" },
+  { id: "keymap", label: "Device Keymap" },
+  { id: "app-settings", label: "Application Settings" },
 ];
 
 function App() {
@@ -56,7 +58,7 @@ function App() {
         />
       </div>
 
-      {/* Tab bar and content always visible so Settings app options are reachable without a device */}
+      {/* Tab bar and content always visible so Application Settings are reachable without a device */}
       <div className="flex flex-col flex-1 min-h-0">
         <nav className="flex gap-0 border-b border-gray-200 dark:border-gray-700 mt-2 shrink-0">
           {tabs.map((tab) => {
@@ -85,8 +87,13 @@ function App() {
               isConnecting={!!selectedSerial && !displayDetails}
             />
           )}
-          {currentPage === "settings" && <SettingsPage isDeviceOpened={isDeviceOpened} />}
-          {currentPage === "keymap" && <KeymapPage isDeviceOpened={isDeviceOpened} />}
+          {currentPage === "device-settings" && (
+            <DeviceSettingsPage serial={selectedSerial} isDeviceOpened={isDeviceOpened} />
+          )}
+          {currentPage === "keymap" && (
+            <KeymapPage serial={selectedSerial} isDeviceOpened={isDeviceOpened} />
+          )}
+          {currentPage === "app-settings" && <ApplicationSettingsPage />}
         </div>
       </div>
     </div>
