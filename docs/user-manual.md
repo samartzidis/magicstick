@@ -20,7 +20,7 @@ The micro-USB connection labelled **B** must be connected to one of your PC's US
 
 ### Bluetooth Connection
 
-#### Connecting the Newer A1644, A2450, A2449 Keyboards
+#### Connecting a Magic Keyboard (any Model except A1314)
 
 Connecting any of these keyboards is pretty straightforward.
 
@@ -52,7 +52,7 @@ The older A1314 keyboard has a little bit more complicated pairing process.
 The magicstick-ui utility runs in the Windows tray. Click its icon to open the app window, which has four tabs:
 
 - **Device Info**: the keyboard's connection status and battery level (both when wired and over Bluetooth).
-- **Device Settings**: the special keys configuration (Swap Fn and Control, Swap Alt-Cmd), turning the magicstick Bluetooth chip permanently off (for instance if you are in a very high IT security work environment), and saving your settings and keymap to the device memory.
+- **Device Settings**: the key swaps, turning Bluetooth off, and saving your settings and keymap to the device memory, see [Device Settings](#device-settings).
 - **Device Keymap**: the keymap editor, see [Keymap Programming](#keymap-programming).
 - **Application Settings**: whether the utility starts with Windows, and whether it starts minimized to the tray.
 
@@ -86,7 +86,7 @@ When you connect your keyboard for the first time, the keys work as follows. The
 |<kbd>Left Ctrl</kbd>|<kbd>Fn</kbd>|
 |<kbd>Fn</kbd>|<kbd>Left Ctrl</kbd>|
 |<kbd>⏏︎ Eject</kbd>, <kbd>🔒 Lock</kbd> or Touch ID|<kbd>Del</kbd>|
-|<kbd>§</kbd>|<kbd>\`</kbd> (and the other way round, see [below](#physical-key-remapping))|
+|<kbd>§</kbd>|<kbd>\`</kbd> (and the other way round, see [Remapping Keys](#remapping-keys))|
 |<kbd>Fn</kbd> \+ <kbd>F1</kbd>|Brightness Down|
 |<kbd>Fn</kbd> \+ <kbd>F2</kbd>|Brightness Up|
 |<kbd>Fn</kbd> \+ <kbd>F6</kbd>|Sleep (Windows OS)|
@@ -108,17 +108,17 @@ When you connect your keyboard for the first time, the keys work as follows. The
 
 The <kbd>⌥ Alt/Option</kbd> and <kbd>⌘ Cmd</kbd> keys are not swapped by default: <kbd>⌥ Alt/Option</kbd> acts as <kbd>Alt</kbd> and <kbd>⌘ Cmd</kbd> acts as the <kbd>Windows</kbd> key. To get the PC layout, with <kbd>Alt</kbd> next to the space bar, turn on **Swap Alt-Cmd** (see the next section).
 
-## Swap Alt-Cmd / Swap Fn and Control
+## Device Settings
 
-You can change both swaps in the **Device Settings** tab of the magicstick-ui utility:
+The **Device Settings** tab of the magicstick-ui utility has these settings:
 
 - **Swap Fn and Control** (on by default): the <kbd>Left Ctrl</kbd> key acts as <kbd>Fn</kbd> and the <kbd>Fn</kbd> key acts as <kbd>Left Ctrl</kbd>.
 - **Swap Alt-Cmd** (off by default): the <kbd>⌥ Alt/Option</kbd> and <kbd>⌘ Cmd</kbd> keys are swapped, on both sides of the keyboard.
-- **Disable Bluetooth**: only allow the wired connection. Once saved, this takes effect the next time magicstick is plugged in.
+- **Disable Bluetooth**: turns the magicstick Bluetooth chip off and only allows the wired connection, for instance in a high-security work environment. Once saved, this takes effect the next time magicstick is plugged in.
 
 Click **Apply** to try out your changes; they take effect immediately. Then click **Save** under **Device Memory** to store them in the device, otherwise they are lost when magicstick is unplugged. **Save** stores your keymap as well.
 
-Both swaps can also be written in the keymap (see [Layer Keys](#layer-keys) and [Swapping only the Left or only the Right Alt-Cmd Keys](#swapping-only-the-left-or-only-the-right-alt-cmd-keys)). The swap settings are applied before the keymap, so use either a setting or keymap lines for a swap, not both: together they cancel each other out.
+Both swaps can also be written in the keymap, for example to swap the keys on one side only (see [Swaps in the Keymap](#swaps-in-the-keymap)). The swap settings are applied before the keymap, so use either a setting or keymap lines for a swap, not both: together they cancel each other out.
 
 ## Keymap Programming
 
@@ -130,12 +130,14 @@ The keymap decides what each key sends to the PC. With it you can:
 - Send multimedia, brightness and power keys, from the HID Keyboard/Keypad and Consumer pages of the USB HID Usage Tables, totalling 200\+ keys and functions.
 - Type Unicode characters, emojis and short pieces of text.
 
+For ready-made examples, see [Common Recipes](#common-recipes).
+
 Open the **Device Keymap** tab in the magicstick-ui utility to see and edit the keymap. The editor completes key names as you type and explains a name when you point at it with the mouse.
 
 - **Apply** checks the keymap and puts it to use immediately. If there is a mistake, the editor shows the line number and what is wrong, and the previous keymap stays active.
 - **Save** under **Device Memory** in the **Device Settings** tab stores the keymap in the device, so that it survives unplugging.
 - **Reload** shows the keymap that the device is currently using.
-- **Load defaults** puts the default keymap into the editor (click **Apply** to use it).
+- **Load defaults** puts the default keymap into the editor. To go back to the default keymap, click **Load defaults**, then **Apply**, then **Save**. A [factory reset](#factory-resetting-the-device) also restores the default keymap, but clears your settings and Bluetooth pairing as well.
 
 ### How a Keymap is Written
 
@@ -187,6 +189,8 @@ The rules are:
   [APPLE_KEY_FN+HID_KEY_SHIFT_RIGHT]
   ```
 
+- Each section can appear only once. To add more <kbd>Fn</kbd> keys, add the lines to the existing `[APPLE_KEY_FN]` section: a second `[APPLE_KEY_FN]` line makes **Apply** show an error.
+
 - When several sections apply, the one with the most held keys wins. So with the sections `[APPLE_KEY_FN]` and `[APPLE_KEY_FN+HID_KEY_SHIFT_LEFT]`, <kbd>Fn</kbd> \+ <kbd>Shift</kbd> \+ a key uses the second one if it maps that key, and the first one otherwise. The order of the sections in the keymap does not matter.
 
 - Keys that the keymap does not mention work as normal.
@@ -201,8 +205,10 @@ The rules are:
 |Name|Keys|
 |:---|:---|
 |`HID_KEY_...`|Ordinary keys, for example `HID_KEY_A`, `HID_KEY_1`, `HID_KEY_F5`, `HID_KEY_ENTER`, `HID_KEY_ARROW_UP`, `HID_KEY_KEYPAD_1`, and the modifier keys `HID_KEY_CONTROL_LEFT`, `HID_KEY_SHIFT_LEFT`, `HID_KEY_ALT_LEFT`, `HID_KEY_GUI_LEFT` (the <kbd>⌘ Cmd</kbd>/<kbd>Windows</kbd> key) and their `_RIGHT` versions.|
-|`APPLE_KEY_FN`, `APPLE_KEY_EJECT`, `APPLE_KEY_TOUCH_ID`, `APPLE_KEY_LOCK`|The Apple keys. `APPLE_KEY_FN` is the key that acts as <kbd>Fn</kbd> after the **Swap Fn and Control** setting. Apple keys can only be used on the left side of `=`, in section headers and inside `layer(...)`.|
+|`APPLE_KEY_FN`, `APPLE_KEY_EJECT`, `APPLE_KEY_TOUCH_ID`, `APPLE_KEY_LOCK`|The Apple keys. Apple keys can only be used on the left side of `=`, in section headers, and as the layer in `layer(...)` and `overload(...)`.|
 |`HID_USAGE_CONSUMER_...`|Multimedia, brightness and power keys, for example `HID_USAGE_CONSUMER_PLAY_PAUSE`. These can only be used on the right side of `=`.|
+
+The [Device Settings](#device-settings) swaps are applied before the keymap, so key names mean the keys after the swaps: `APPLE_KEY_FN` is the key that acts as <kbd>Fn</kbd> after **Swap Fn and Control**, and with **Swap Alt-Cmd** on, the <kbd>⌘ Cmd</kbd> keys are `HID_KEY_ALT_LEFT` and `HID_KEY_ALT_RIGHT`.
 
 The **action** on the right side of `=` can be:
 
@@ -210,7 +216,7 @@ The **action** on the right side of `=` can be:
 |Action|Example|What it does|
 |:---|:---|:---|
 |A key|`HID_KEY_ARROW_UP = HID_KEY_PAGE_UP`|Sends the other key instead.|
-|A key combination|`HID_KEY_F5 = HID_KEY_GUI_LEFT+HID_KEY_H`|Sends the keys together (here <kbd>Windows</kbd> \+ <kbd>H</kbd>). A combination can have any number of modifier keys and one other key.|
+|A key combination|`HID_KEY_F5 = HID_KEY_GUI_LEFT+HID_KEY_H`|Sends the keys together, here <kbd>Windows</kbd> \+ <kbd>H</kbd>, which starts Windows voice typing. A combination can have any number of modifier keys and one other key.|
 |A multimedia key|`HID_KEY_F8 = HID_USAGE_CONSUMER_PLAY_PAUSE`|Sends the multimedia key.|
 |Text, in double quotes|`HID_KEY_2 = "€"`|Types the characters, see [Typing Characters and Emojis](#typing-characters-and-emojis).|
 |`none`|`HID_KEY_INSERT = none`|Disables the key.|
@@ -219,7 +225,7 @@ The **action** on the right side of `=` can be:
 
 A key keeps the action it got when you pressed it until you release it. For example, if you press <kbd>Fn</kbd> \+ <kbd>↑</kbd> and release <kbd>Fn</kbd> first, the PC gets <kbd>Page Up</kbd> pressed and released, never a stray <kbd>↑</kbd>.
 
-### Physical Key Remapping
+### Remapping Keys
 
 On Apple keyboards with the international (ISO) layout, the PC receives the <kbd>§</kbd> key (red) and the <kbd>\`</kbd> key (blue) swapped:
 
@@ -239,25 +245,6 @@ Any other key can be remapped the same way. For example, to make <kbd>Caps Lock<
 ```
 HID_KEY_CAPS_LOCK = HID_KEY_CONTROL_LEFT
 ```
-
-#### Deleting all the Remapped Keys
-
-To go back to the default keymap, you can:
-
-1. Click **Load defaults** in the keymap editor, then **Apply**, then **Save** the configuration.
-   Or
-2. Reset the device to factory settings by following [these steps](#factory-resetting-the-device).
-
-#### Swapping only the Left or only the Right Alt-Cmd Keys
-
-The **Swap Alt-Cmd** setting swaps the keys on both sides of the keyboard. For finer control, leave the setting off and swap the keys in the keymap instead. To swap only the left <kbd>⌥ Alt/Option</kbd> and <kbd>⌘ Cmd</kbd> keys, add these lines at the top of the keymap, before the first `[...]` line:
-
-```
-HID_KEY_ALT_LEFT = HID_KEY_GUI_LEFT
-HID_KEY_GUI_LEFT = HID_KEY_ALT_LEFT
-```
-
-Use `HID_KEY_ALT_RIGHT` and `HID_KEY_GUI_RIGHT` to swap the right side keys.
 
 ### Layer Keys
 
@@ -293,43 +280,31 @@ HID_KEY_O = HID_KEY_END
 
 Layer names can use lowercase letters, digits and `_`, and must start with a letter. Every layer needs both a section and a key that turns it on; if one is missing, for example because of a spelling mistake, **Apply** shows an error. A section can also combine a layer with keys or with another layer, such as `[nav+HID_KEY_SHIFT_LEFT]` or `[nav+symbols]`.
 
-The **Swap Fn and Control** setting can also be written in the keymap. Turn the setting off and add these lines at the top of the keymap:
+### Swaps in the Keymap
+
+The [Device Settings](#device-settings) swaps can also be written in the keymap, which lets you change them, for example to swap the keys on one side only. Turn the matching setting off first, and add the lines at the top of the keymap, before the first `[...]` line.
+
+The **Swap Alt-Cmd** setting is the same as these lines:
+
+```
+HID_KEY_ALT_LEFT = HID_KEY_GUI_LEFT
+HID_KEY_GUI_LEFT = HID_KEY_ALT_LEFT
+HID_KEY_ALT_RIGHT = HID_KEY_GUI_RIGHT
+HID_KEY_GUI_RIGHT = HID_KEY_ALT_RIGHT
+```
+
+Keep only the first two lines to swap only the left <kbd>⌥ Alt/Option</kbd> and <kbd>⌘ Cmd</kbd> keys, or only the last two to swap only the right ones.
+
+The **Swap Fn and Control** setting is the same as these lines, which use a [layer key](#layer-keys) for <kbd>Left Ctrl</kbd>:
 
 ```
 APPLE_KEY_FN = HID_KEY_CONTROL_LEFT
 HID_KEY_CONTROL_LEFT = layer(APPLE_KEY_FN)
 ```
 
-Unlike the setting, these lines also apply to non-Apple keyboards, where <kbd>Left Ctrl</kbd> then only acts as <kbd>Fn</kbd>.
+### Typing Characters and Emojis (Windows-only)
 
-### Emulating Numeric Keypad Number Keys
-
-Emulating these keys can be useful for entering Alt-codes under Windows, which require the use of a numeric keypad that the Apple Magic keyboard does not have.
-
-The following lines map <kbd>Fn</kbd> \+ <kbd>0 - 9</kbd> to the numeric keypad keys <kbd>0 - 9</kbd>. Add them to the `[APPLE_KEY_FN]` section:
-
-<details>
-    <summary><b>Click to expand/collapse.</b></summary>
-
-```
-HID_KEY_1 = HID_KEY_KEYPAD_1
-HID_KEY_2 = HID_KEY_KEYPAD_2
-HID_KEY_3 = HID_KEY_KEYPAD_3
-HID_KEY_4 = HID_KEY_KEYPAD_4
-HID_KEY_5 = HID_KEY_KEYPAD_5
-HID_KEY_6 = HID_KEY_KEYPAD_6
-HID_KEY_7 = HID_KEY_KEYPAD_7
-HID_KEY_8 = HID_KEY_KEYPAD_8
-HID_KEY_9 = HID_KEY_KEYPAD_9
-HID_KEY_0 = HID_KEY_KEYPAD_0
-```
-
-</details>
-</br>
-
-### Typing Characters and Emojis
-
-> **Note:** This functionality only works on Windows OS and requires the magicstick-ui utility to be running in the tray. Also please note that the program that you are typing in to must have Unicode support (e.g. Windows WordPad or Microsoft Word).
+> **Note:** This functionality only works on Windows OS and requires the magicstick-ui utility to be running in the tray. Most current programs, such as Notepad and Microsoft Word, accept these characters; some older programs may not.
 
 To make a key type a character, write the character in double quotes after the `=`. The following lines, added to the `[APPLE_KEY_FN]` section, make <kbd>Fn</kbd> \+ <kbd>2</kbd> type **€** and <kbd>Fn</kbd> \+ <kbd>3</kbd> type **£**:
 
@@ -345,31 +320,33 @@ HID_KEY_Y = "👍"
 HID_KEY_N = "👎"
 ```
 
-You can also give the **hexadecimal Unicode code point** of a character, written as `U+` and the number. You can look these up in [these tables](https://www.quackit.com/character_sets/unicode/versions/unicode_9.0.0/). This is useful for characters that are hard to type or to see in the editor:
+You can also give the **hexadecimal Unicode code point** of a character, written as `U+` and the number. This is useful for characters that are hard to type or to see in the editor. Windows **Character Map** shows the code point of the selected character at the bottom of its window, and emoji websites such as [Emojipedia](https://emojipedia.org/) list the code points of each emoji.
 
 ```
 HID_KEY_2 = U+20AC
 HID_KEY_Y = U+1F44D
 ```
 
-To make a key type several characters, put them all in the double quotes, or list several `U+` code points separated by commas, such as `U+1F44D,U+1F44E`. For example, <kbd>Fn</kbd> \+ <kbd>H</kbd> types the word "hi" and <kbd>Fn</kbd> \+ <kbd>X</kbd> types 👍👎:
+To make a key type several characters, put them all in the double quotes, or list several `U+` code points separated by commas, such as `U+1F44D,U+1F44E`. For example, <kbd>Fn</kbd> \+ <kbd>R</kbd> types the closing of an email and <kbd>Fn</kbd> \+ <kbd>X</kbd> types 👍👎:
 
 ```
-HID_KEY_H = "hi"
+HID_KEY_R = "Kind regards,"
 HID_KEY_X = "👍👎"
 ```
 
-Everything between the double quotes is typed exactly as written, so `HID_KEY_2 = "U+20AC"` types the letters U+20AC rather than €, and `HID_KEY_3 = "#"` types # rather than starting a comment. To type a double quote inside the text, write `\"`, and for a backslash write `\\`. For example, `HID_KEY_Q = "say \"hi\""` types say "hi". A key can type up to 64 characters, at about 10 characters per second.
+Everything between the double quotes is typed exactly as written, so `HID_KEY_2 = "U+20AC"` types the letters U\+20AC rather than €, and `HID_KEY_3 = "#"` types # rather than starting a comment. To type a double quote inside the text, write `\"`, and for a backslash write `\\`. For example, `HID_KEY_Q = "say \"hi\""` types say "hi". A key can type up to 64 characters, at about 10 characters per second.
+
+> **Warning:** Do not put passwords, PINs or other secrets in the keymap. The keymap is stored unencrypted in magicstick, and anyone who plugs it into a PC with the magicstick-ui utility can read it. The text is also typed into whichever window has focus when you press the key.
 
 Text must always be in double quotes. If you forget them, for example `HID_KEY_A = 1`, clicking **Apply** shows an error. (To send the <kbd>1</kbd> key itself, write `HID_KEY_A = HID_KEY_1`.)
 
 For a more complex example, to map:
 
-<kbd>Fn</kbd> \+ ![alt text](image-9.png) to the Unicode character **≠**
+<kbd>Fn</kbd> \+ <kbd>=</kbd> to the Unicode character **≠**
 
 and
 
-<kbd>Fn</kbd> \+ <kbd>Shift</kbd> \+ ![alt text](image-9.png) to the Unicode character **±**
+<kbd>Fn</kbd> \+ <kbd>Shift</kbd> \+ <kbd>=</kbd> to the Unicode character **±**
 
 you need a section for <kbd>Fn</kbd> \+ <kbd>Shift</kbd> in addition to the `[APPLE_KEY_FN]` section:
 
@@ -382,11 +359,71 @@ HID_KEY_EQUAL = "≠"
 HID_KEY_EQUAL = "±"
 ```
 
-(If your keymap already has an `[APPLE_KEY_FN]` section, add the `HID_KEY_EQUAL = "≠"` line to it instead of writing a second one.)
+(Your keymap already has an `[APPLE_KEY_FN]` section, so add the `HID_KEY_EQUAL = "≠"` line to it rather than writing a second one.)
 
-### Keymaps from Earlier Firmware
+### Numeric Keypad Keys
 
-Earlier firmware versions used a different keymap format, with rules such as `ch_key(...)`, `find_key(...)`, `label` and `goto`. That format is no longer supported. If your device still has such a keymap saved, it uses the default keymap after the firmware update. To keep your customizations, rewrite them in the format described above, **Apply** them and **Save** the configuration.
+Apple keyboards without a numeric keypad cannot type Windows Alt codes, which need the keypad digits: for example, holding <kbd>Alt</kbd> and typing 0169 on the keypad types ©. Unlike [Typing Characters and Emojis](#typing-characters-and-emojis), Alt codes work without the magicstick-ui utility.
+
+These lines turn <kbd>Right ⌘ Cmd</kbd> into a keypad layer key, as on many laptops. Hold it and use the keys around <kbd>J</kbd> as keypad digits:
+
+
+|Key|<kbd>7</kbd>|<kbd>8</kbd>|<kbd>9</kbd>|<kbd>U</kbd>|<kbd>I</kbd>|<kbd>O</kbd>|<kbd>J</kbd>|<kbd>K</kbd>|<kbd>L</kbd>|<kbd>M</kbd>|
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+|**Keypad**|7|8|9|4|5|6|1|2|3|0|
+
+```
+HID_KEY_GUI_RIGHT = layer(numpad)
+
+[numpad]
+HID_KEY_7 = HID_KEY_KEYPAD_7
+HID_KEY_8 = HID_KEY_KEYPAD_8
+HID_KEY_9 = HID_KEY_KEYPAD_9
+HID_KEY_U = HID_KEY_KEYPAD_4
+HID_KEY_I = HID_KEY_KEYPAD_5
+HID_KEY_O = HID_KEY_KEYPAD_6
+HID_KEY_J = HID_KEY_KEYPAD_1
+HID_KEY_K = HID_KEY_KEYPAD_2
+HID_KEY_L = HID_KEY_KEYPAD_3
+HID_KEY_M = HID_KEY_KEYPAD_0
+HID_KEY_N = HID_KEY_NUM_LOCK
+```
+
+To type ©, hold <kbd>Left Alt</kbd> and <kbd>Right ⌘ Cmd</kbd>, type <kbd>M</kbd> <kbd>J</kbd> <kbd>O</kbd> <kbd>9</kbd> (0169), then release <kbd>Alt</kbd>.
+
+The keypad keys type digits only while Num Lock is on; with it off, they act as arrow keys, <kbd>Home</kbd>, <kbd>End</kbd> and so on. The last line makes <kbd>Right ⌘ Cmd</kbd> \+ <kbd>N</kbd> switch Num Lock on and off. With **Swap Alt-Cmd** on, write `HID_KEY_ALT_RIGHT` instead of `HID_KEY_GUI_RIGHT` in the first line.
+
+### Common Recipes
+
+Each recipe shows the lines to add to your keymap. Lines before a `[...]` line go at the top of the keymap.
+
+**Turn off Caps Lock:**
+
+```
+HID_KEY_CAPS_LOCK = none
+```
+
+**Caps Lock as <kbd>Esc</kbd> when tapped, and as <kbd>Fn</kbd> when held** (see [Layer Keys](#layer-keys)):
+
+```
+HID_KEY_CAPS_LOCK = overload(APPLE_KEY_FN, HID_KEY_ESCAPE)
+```
+
+**<kbd>Fn</kbd> \+ <kbd>F3</kbd>, <kbd>F4</kbd> and <kbd>F5</kbd> do what their icons show:** <kbd>Fn</kbd> \+ <kbd>F3</kbd> (Mission Control) opens Task View, <kbd>Fn</kbd> \+ <kbd>F4</kbd> (Launchpad or Spotlight) opens Windows Search, and <kbd>Fn</kbd> \+ <kbd>F5</kbd> (dictation, on newer Magic Keyboards) starts Windows voice typing. Add these lines to the existing `[APPLE_KEY_FN]` section:
+
+```
+HID_KEY_F3 = HID_KEY_GUI_LEFT+HID_KEY_TAB
+HID_KEY_F4 = HID_KEY_GUI_LEFT+HID_KEY_S
+HID_KEY_F5 = HID_KEY_GUI_LEFT+HID_KEY_H
+```
+
+**Mac screenshot shortcut:** <kbd>⌘ Cmd</kbd> \+ <kbd>Shift</kbd> \+ <kbd>4</kbd> opens the Windows Snipping Tool (<kbd>Windows</kbd> \+ <kbd>Shift</kbd> \+ <kbd>S</kbd>) to capture part of the screen. This works with **Swap Alt-Cmd** off, and uses the left <kbd>⌘ Cmd</kbd> key:
+
+```
+[HID_KEY_GUI_LEFT+HID_KEY_SHIFT_LEFT]
+[HID_KEY_GUI_LEFT+HID_KEY_SHIFT_RIGHT]
+HID_KEY_4 = HID_KEY_GUI_LEFT+HID_KEY_SHIFT_LEFT+HID_KEY_S
+```
 
 ## Firmware Updates
 
@@ -403,6 +440,10 @@ Earlier firmware versions used a different keymap format, with rules such as `ch
 4. Copy the downloaded **uf2** firmware file there. Once the copy completes, your magicstick device will automatically restart, running the new firmware.
 
 5. If desired, you can now also run the downloaded magicstick-ui utility (from step 1) to control the device. The firmware and the utility work together when the first number of their versions matches, for example firmware 4.2.380 and utility 4.1.372.
+
+### Keymaps from Earlier Firmware
+
+Earlier firmware versions used a different keymap format, with rules such as `ch_key(...)`, `find_key(...)`, `label` and `goto`. That format is no longer supported. If your device still has such a keymap saved, it uses the default keymap after the firmware update. To keep your customizations, rewrite them in the format described in [Keymap Programming](#keymap-programming), **Apply** them and **Save** the configuration.
 
 ## Entering into BOOTSEL Mode
 
