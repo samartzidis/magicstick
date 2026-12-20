@@ -31,7 +31,7 @@ The user manual is [here](docs/user-manual.md).
 
 ## How to get a Device
 
-\~You can purchase one from the [ebay magicstick-shop](https://www.ebay.co.uk/usr/magicstick-shop). Each item sold supports the _BBC Children in Need_ [![charity](docs/ribbon.gif)](https://charity.ebay.co.uk/charity/i/BBC-Children-in-Need/11641).\~ Currently out of stock.
+You can purchase one from the [ebay magicstick-shop](https://www.ebay.co.uk/usr/magicstick-shop). Each item sold supports the _BBC Children in Need_ [![charity](docs/ribbon.gif)](https://charity.ebay.co.uk/charity/i/BBC-Children-in-Need/11641).
 
 ## Supported Apple Keyboard Models
 
