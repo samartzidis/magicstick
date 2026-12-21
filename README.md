@@ -44,8 +44,7 @@ Provided there's stock available, you can purchase one from the [ebay magicstick
 
 |Model|Status|
 |:---|:---|
-|A1314|Old keyboard. Works, but no UI battery level indicator in magicstick-ui.|
-|A1644, A1843, A2450, A3203|Fully supported.|
+|A1314, A1644, A1843, A2450, A3203|Fully supported.|
 |A2449, A3118, A3119, A2520|Supported - but without fingerprint sensor functionality.|
 
 ## Features
