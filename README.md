@@ -4,13 +4,13 @@
 
 # About
 
-Absolutely zero-hassle, USB adapter for connecting Apple keyboards (Magic 1, Magic 2 or the older Apple Wireless) to PCs, game consoles, smart TVs, etc. providing the correct keymap translation.
+magicstick is an absolutely zero-hassle, USB adapter for connecting Apple keyboards (Magic 1, Magic 2 or the older Apple Wireless) to PCs, game consoles, smart TVs, etc. providing the correct keymap translation.
 
-That is, you get a working _Delete_, _Ctrl_, _Page Up/Down_, _Print Screen_, Multimedia keys etc. You get dual connection modes, wired and Bluetooth.
-
-You also get key programmability. You can remap keys to perform multimedia functions, type Unicode/Emojis and more.
+You get a working _Delete_, _Ctrl_, _Page Up/Down_, _Print Screen_, Multimedia keys etc. You get dual connection modes, wired and Bluetooth. You also get key programmability. You can remap keys to perform multimedia functions, type Unicode/Emojis and more.
 
 All modern versions of Windows (since Windows 95 OSR2) and Linux are supported. Additionally, any device that accepts conventional USB keyboards should work with it, such as game consoles or smart TVs.
+
+This project started as a small Raspberry Pi Pico microcontroller experiment that would help me use my Apple keyboard on Windows, without developing a dedicated Windows kernel-mode driver, especially given how complex this is with the latest Windows kernel-mode driver signing restrictions (e.g. see my [WinAppleKey](https://github.com/samartzidis/WinAppleKey) project).
 
 #### The magicstick USB dongle:
 
@@ -22,7 +22,13 @@ All modern versions of Windows (since Windows 95 OSR2) and Linux are supported. 
 
 The dongle dimensions are 64×25×7mm. The USB cable connecting to the keyboard is optional as magicstick can also connect wiressly. There is one operation LED and a button.
 
-This project started as a hobby as I wanted to use my Apple keyboard on Windows but without developing a dedicated Windows kernel-mode driver, especially given how difficult this is with the latest Windows kernel-mode driver signing restrictions (e.g. see my [WinAppleKey](https://github.com/samartzidis/WinAppleKey) project).
+#### The magicstick-ui Windows utility:
+
+<a href="docs/ui-device-info.png"><img src="docs/ui-device-info.png" width="260" /></a>
+<a href="docs/ui-device-keymap.png"><img src="docs/ui-device-keymap.png" width="260" /></a>
+<a href="docs/ui-device-settings.png"><img src="docs/ui-device-settings.png" width="260" /></a>
+
+The utility shows the keyboard's connection and battery level, and lets you change the device settings and program the keymap (see the [user manual](docs/user-manual.md#the-magicstick-ui-windows-utility)).
 
 ## Downloads and User Manual
 
@@ -54,7 +60,7 @@ You can purchase one from the [ebay magicstick-shop](https://www.ebay.co.uk/usr/
 
   ![](docs/20231001222021.png)
 
-  _The above measurement was done on _[_clickspeedtester.com_](https://www.clickspeedtester.com/keyboard-latency-test/) using an A1644 keyboard. It averaged the same between (all) MagicStick-wired, MagicStick-Bluetooth, and direct PC USB (that is without MagicStick and with no extra Windows drivers installed).
+  \_The above measurement was done on \_[_clickspeedtester.com_](https://www.clickspeedtester.com/keyboard-latency-test/) using an A1644 keyboard. It averaged the same between (all) MagicStick-wired, MagicStick-Bluetooth, and direct PC USB (that is without MagicStick and with no extra Windows drivers installed).
 
 - Microcontroller-based device so it **works immediately** as soon as it is powered on. This allows you to use the keyboard as early as at the PC boot process, e.g. for accessing the BIOS/UEFI menus. Also since there is no Operating System driver required, the keyboard just works correctly in BIOS/UEFI mode.
 
