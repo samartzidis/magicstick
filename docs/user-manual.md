@@ -58,7 +58,7 @@ The magicstick-ui utility runs in the Windows tray. Click its icon to open the a
 
 Right-click the tray icon and select **Exit** to close the utility.
 
-The utility also types the characters and emojis that you program into your keymap (see [Typing Characters and Emojis](#typing-characters-and-emojis)), so keep it running in the tray if you use them.
+The utility also types the characters and emojis that you program into your keymap (see [Typing Characters and Emojis](#typing-characters-and-emojis-windows-only)), so keep it running in the tray if you use them.
 
 To download the magicstick-ui utility, see the [releases page](https://github.com/samartzidis/magicstick/releases).
 
@@ -218,7 +218,7 @@ The **action** on the right side of `=` can be:
 |A key|`HID_KEY_ARROW_UP = HID_KEY_PAGE_UP`|Sends the other key instead.|
 |A key combination|`HID_KEY_F5 = HID_KEY_GUI_LEFT+HID_KEY_H`|Sends the keys together, here <kbd>Windows</kbd> \+ <kbd>H</kbd>, which starts Windows voice typing. A combination can have any number of modifier keys and one other key.|
 |A multimedia key|`HID_KEY_F8 = HID_USAGE_CONSUMER_PLAY_PAUSE`|Sends the multimedia key.|
-|Text, in double quotes|`HID_KEY_2 = "€"`|Types the characters, see [Typing Characters and Emojis](#typing-characters-and-emojis).|
+|Text, in double quotes|`HID_KEY_2 = "€"`|Types the characters, see [Typing Characters and Emojis](#typing-characters-and-emojis-windows-only).|
 |`none`|`HID_KEY_INSERT = none`|Disables the key.|
 |A layer key|`HID_KEY_CAPS_LOCK = layer(APPLE_KEY_FN)`|The key sends nothing itself and acts as the named key for sections, here as <kbd>Fn</kbd>. See [Layer Keys](#layer-keys).|
 |Tap or layer|`HID_KEY_CAPS_LOCK = overload(APPLE_KEY_FN, HID_KEY_ESCAPE)`|Tapped on its own, sends the second key (here <kbd>Esc</kbd>); held with other keys, acts as a layer key. See [Layer Keys](#layer-keys).|
@@ -363,35 +363,29 @@ HID_KEY_EQUAL = "±"
 
 ### Numeric Keypad Keys
 
-Apple keyboards without a numeric keypad cannot type Windows Alt codes, which need the keypad digits: for example, holding <kbd>Alt</kbd> and typing 0169 on the keypad types ©. Unlike [Typing Characters and Emojis](#typing-characters-and-emojis), Alt codes work without the magicstick-ui utility.
+Apple keyboards without a numeric keypad cannot type Windows Alt codes, which need the keypad digits: for example, holding <kbd>Alt</kbd> and typing 0169 on the keypad types ©. Unlike [Typing Characters and Emojis](#typing-characters-and-emojis-windows-only), Alt codes work without the magicstick-ui utility.
 
-These lines turn <kbd>Right ⌘ Cmd</kbd> into a keypad layer key, as on many laptops. Hold it and use the keys around <kbd>J</kbd> as keypad digits:
-
-
-|Key|<kbd>7</kbd>|<kbd>8</kbd>|<kbd>9</kbd>|<kbd>U</kbd>|<kbd>I</kbd>|<kbd>O</kbd>|<kbd>J</kbd>|<kbd>K</kbd>|<kbd>L</kbd>|<kbd>M</kbd>|
-|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-|**Keypad**|7|8|9|4|5|6|1|2|3|0|
+The following lines map <kbd>Fn</kbd> \+ <kbd>0 - 9</kbd> on the number row to the keypad keys <kbd>0 - 9</kbd>, and <kbd>Fn</kbd> \+ <kbd>N</kbd> to <kbd>Num Lock</kbd>. Add them to the `[APPLE_KEY_FN]` section:
 
 ```
-HID_KEY_GUI_RIGHT = layer(numpad)
-
-[numpad]
+HID_KEY_1 = HID_KEY_KEYPAD_1
+HID_KEY_2 = HID_KEY_KEYPAD_2
+HID_KEY_3 = HID_KEY_KEYPAD_3
+HID_KEY_4 = HID_KEY_KEYPAD_4
+HID_KEY_5 = HID_KEY_KEYPAD_5
+HID_KEY_6 = HID_KEY_KEYPAD_6
 HID_KEY_7 = HID_KEY_KEYPAD_7
 HID_KEY_8 = HID_KEY_KEYPAD_8
 HID_KEY_9 = HID_KEY_KEYPAD_9
-HID_KEY_U = HID_KEY_KEYPAD_4
-HID_KEY_I = HID_KEY_KEYPAD_5
-HID_KEY_O = HID_KEY_KEYPAD_6
-HID_KEY_J = HID_KEY_KEYPAD_1
-HID_KEY_K = HID_KEY_KEYPAD_2
-HID_KEY_L = HID_KEY_KEYPAD_3
-HID_KEY_M = HID_KEY_KEYPAD_0
+HID_KEY_0 = HID_KEY_KEYPAD_0
 HID_KEY_N = HID_KEY_NUM_LOCK
 ```
 
-To type ©, hold <kbd>Left Alt</kbd> and <kbd>Right ⌘ Cmd</kbd>, type <kbd>M</kbd> <kbd>J</kbd> <kbd>O</kbd> <kbd>9</kbd> (0169), then release <kbd>Alt</kbd>.
+To type ©, hold <kbd>Alt</kbd> and <kbd>Fn</kbd>, type <kbd>0</kbd> <kbd>1</kbd> <kbd>6</kbd> <kbd>9</kbd> on the number row, then release <kbd>Alt</kbd>.
 
-The keypad keys type digits only while Num Lock is on; with it off, they act as arrow keys, <kbd>Home</kbd>, <kbd>End</kbd> and so on. The last line makes <kbd>Right ⌘ Cmd</kbd> \+ <kbd>N</kbd> switch Num Lock on and off. With **Swap Alt-Cmd** on, write `HID_KEY_ALT_RIGHT` instead of `HID_KEY_GUI_RIGHT` in the first line.
+The keypad keys type digits only while Num Lock is on; with it off, they act as arrow keys, <kbd>Home</kbd>, <kbd>End</kbd> and so on. Press <kbd>Fn</kbd> \+ <kbd>N</kbd> to switch Num Lock on and off.
+
+The examples in [Typing Characters and Emojis](#typing-characters-and-emojis-windows-only) also use <kbd>Fn</kbd> \+ <kbd>2</kbd>, <kbd>3</kbd> and <kbd>N</kbd>. A key can be mapped only once in a section, so if you use both, pick other keys for one of them.
 
 ### Common Recipes
 
