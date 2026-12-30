@@ -11,7 +11,7 @@
     <ApplicationIcon>Assets\Icons\app.ico</ApplicationIcon>
     <!-- MAJOR.MINOR, set by hand. MAJOR is shared with the firmware (firmware and app with the same
          MAJOR work together): keep it in step with VERSION_MAJOR in magicstick/version.cmake. -->
-    <AppVersion>4.0</AppVersion>
+    <AppVersion>4.1</AppVersion>
     <!-- Used where SetVersionFromGit does not run (the public copy of this project) -->
     <VersionPrefix>$(AppVersion).0</VersionPrefix>
     <VersionSuffix>dev</VersionSuffix>

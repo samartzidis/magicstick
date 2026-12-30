@@ -166,7 +166,7 @@ export function KeymapPage({ serial, isDeviceOpened }: KeymapPageProps) {
       const result = await DeviceManagerService.SetKeymap(lines);
       if (gen !== deviceGenRef.current) return;
       if (result.success) {
-        setInfo("Keymap saved successfully.");
+        setInfo("Keymap applied successfully.");
         if (keymap) setKeymap({ ...keymap, items: lines });
       } else {
         setError(result.error ? `Failed to apply keymap: ${result.error}` : "Failed to apply keymap.");
