@@ -2,15 +2,17 @@
 
 ###### Apple Keyboard USB Adapter for PC
 
+<a href="docs/magicstick.png"><img src="docs/magicstick.png" width="480" alt="The magicstick USB dongle: a small white case with a USB-C port, a button and a green LED" /></a>
+
 # About
 
-magicstick is an absolutely zero-hassle, USB adapter for connecting Apple keyboards (Magic 1, Magic 2 or the older Apple Wireless) to PCs, game consoles, smart TVs, etc. providing the correct keymap translation.
+magicstick is a zero-hassle USB dongle for using Apple keyboards with PCs, game consoles, smart TVs and more. Connect the keyboard by USB-C cable or Bluetooth, and _Delete_, _Ctrl_, _Page Up/Down_, _Print Screen_ and the multimedia keys work out of the box.
 
-You get a working _Delete_, _Ctrl_, _Page Up/Down_, _Print Screen_, Multimedia keys etc. You get dual connection modes, wired and Bluetooth. You also get key programmability. You can remap keys to perform multimedia functions, type Unicode/Emojis and more.
+You can also remap the keys to suit you: swap them, create shortcuts, control media, or type Unicode characters and emojis.
 
-All modern versions of Windows (since Windows 95 OSR2) and Linux are supported. Additionally, any device that accepts conventional USB keyboards should work with it, such as game consoles or smart TVs.
+All modern versions of Windows (since Windows 95 OSR2) are supported but technically any OS or device that accepts conventional USB keyboards should work with it, such as game consoles or smart TVs.
 
-This project started as a small Raspberry Pi Pico microcontroller experiment that would help me use my Apple keyboard on Windows, without developing a dedicated Windows kernel-mode driver, especially given how complex this is with the latest Windows kernel-mode driver signing restrictions (e.g. see my [WinAppleKey](https://github.com/samartzidis/WinAppleKey) project).
+This project started as a Raspberry Pi microcontroller experiment that would help me use my Apple keyboard on Windows, without developing a dedicated Windows kernel-mode driver, especially given how complex this is with the latest Windows kernel-mode driver signing restrictions.
 
 #### The magicstick USB dongle:
 
@@ -20,7 +22,7 @@ This project started as a small Raspberry Pi Pico microcontroller experiment tha
 <a href="docs/4.png"><img src="docs/4.png" width="160" /></a>
 <a href="docs/5.png"><img src="docs/5.png" width="160" /></a>
 
-The dongle dimensions are 64×25×7mm. The USB cable connecting to the keyboard is optional as magicstick can also connect wiressly. There is one operation LED and a button.
+The dongle dimensions are 65×26×8mm. The USB cable connecting to the keyboard is optional as magicstick can also connect wirelessly. There is one operation LED and a button.
 
 #### The magicstick-ui Windows utility:
 
@@ -29,6 +31,23 @@ The dongle dimensions are 64×25×7mm. The USB cable connecting to the keyboard 
 <a href="docs/ui-device-settings.png"><img src="docs/ui-device-settings.png" width="260" /></a>
 
 The utility shows the keyboard's connection and battery level, and lets you change the device settings and program the keymap (see the [user manual](docs/user-manual.md#the-magicstick-ui-windows-utility)).
+
+#### Technical Design
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+  <img src="docs/architecture-light.svg" alt="magicstick architecture: the keyboard connects by USB cable to core 0, or by Bluetooth to core 1, which passes the key presses to core 0. Core 0 decodes the Apple keys, applies the keymap and sends the result to the PC over USB. In wired mode this takes 0.8 ms on average, most of it waiting for the PC.">
+</picture>
+
+- **Two cores, two jobs.** One core handles the keys and both USB connections. The other runs only the Bluetooth stack, so wireless traffic doesn't hold up key processing.
+
+- **No operating system.** The firmware runs directly on the chip, so nothing else competes for its time.
+
+- **Compiled C/C\+\+ code.** Nothing is interpreted while you type. Processing a key takes about 0.2 ms in wired mode.
+
+- **Keymap prepared in advance.** Your rules are checked and compiled when you apply them, so a key press needs only a quick lookup.
+
+- **1000 Hz USB polling.** The PC can collect key presses every millisecond, instead of the 8 to 10 ms common on basic keyboards.
 
 ## Downloads and User Manual
 
@@ -49,17 +68,13 @@ Provided there's stock available, you can purchase one from the [ebay magicstick
 
 ## Features
 
-- Powered by a **133MHz dual-core Arm Cortex M0\+** processor. All processing logic is implemented in **optimized C/C\+\+** code and uses both processor cores (the dual USB stack is managed by the first core and the Bluetooth stack is managed by the second core).
+- Powered by a **dual-core Arm Cortex M0\+** processor, running **optimized C/C\+\+** code.
 
 - Works **both wired and wirelessly**. You can connect your Apple keyboard either via a standard USB to Lightning cable or wirelessly via Bluetooth.
 
 - You can freely switch between wired or wireless connection modes at any time.
 
-- Wired and Bluetooth operation modes provide **surprisingly fast response times**. Tests performed with online measurement tools could not detect any extra delays over the default 16ms rebounce delay of a A1644 keyboard.
-
-  ![](docs/20231001222021.png)
-
-  The above measurement was done on [_clickspeedtester.com_](https://www.clickspeedtester.com/keyboard-latency-test/) using an A1644 keyboard. It averaged the same between (all) MagicStick-wired, MagicStick-Bluetooth, and direct PC USB (that is without MagicStick and with no extra Windows drivers installed).
+- **Very low latency overhead.** In wired mode, magicstick takes 0.8 ms on average (observed range 0.4 to 1.4 ms) from receiving a key press from the keyboard to delivering it to the PC. For comparison, a 60 Hz screen refreshes only every 16.7 ms. The delay was measured inside the device with its microsecond timer, over 640 key events of normal typing with the factory default keymap. It doesn't include the keyboard's own delay or the PC's.
 
 - Microcontroller-based device so it **works immediately** as soon as it is powered on. This allows you to use the keyboard as early as at the PC boot process, e.g. for accessing the BIOS/UEFI menus. Also since there is no Operating System driver required, the keyboard just works correctly in BIOS/UEFI mode.
 

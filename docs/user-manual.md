@@ -129,6 +129,7 @@ The keymap decides what each key sends to the PC. With it you can:
 - Turn a key you rarely use into a second <kbd>Fn</kbd> key, or into a layer key of its own.
 - Send multimedia, brightness and power keys, from the HID Keyboard/Keypad and Consumer pages of the USB HID Usage Tables, totalling 200\+ keys and functions.
 - Type Unicode characters, emojis and short pieces of text.
+- Play a macro: several key presses, one after the other, from a single key.
 
 For ready-made examples, see [Common Recipes](#common-recipes).
 
@@ -222,6 +223,7 @@ The **action** on the right side of `=` can be:
 |`none`|`HID_KEY_INSERT = none`|Disables the key.|
 |A layer key|`HID_KEY_CAPS_LOCK = layer(APPLE_KEY_FN)`|The key sends nothing itself and acts as the named key for sections, here as <kbd>Fn</kbd>. See [Layer Keys](#layer-keys).|
 |Tap or layer|`HID_KEY_CAPS_LOCK = overload(APPLE_KEY_FN, HID_KEY_ESCAPE)`|Tapped on its own, sends the second key (here <kbd>Esc</kbd>); held with other keys, acts as a layer key. See [Layer Keys](#layer-keys).|
+|A macro|`HID_KEY_F6 = macro(HID_KEY_HOME, HID_KEY_SHIFT_LEFT+HID_KEY_END)`|Presses several keys one after the other, here to select the current line. See [Macros](#macros).|
 
 A key keeps the action it got when you pressed it until you release it. For example, if you press <kbd>Fn</kbd> \+ <kbd>↑</kbd> and release <kbd>Fn</kbd> first, the PC gets <kbd>Page Up</kbd> pressed and released, never a stray <kbd>↑</kbd>.
 
@@ -360,6 +362,74 @@ HID_KEY_EQUAL = "±"
 ```
 
 (Your keymap already has an `[APPLE_KEY_FN]` section, so add the `HID_KEY_EQUAL = "≠"` line to it rather than writing a second one.)
+
+### Macros
+
+> **Note:** Macros need firmware version 4.2 or later. With earlier versions, **Apply** shows an error. See [Firmware Updates](#firmware-updates).
+
+A macro presses several keys one after the other when you press a single key. Write the steps in the brackets of `macro(...)`, separated by commas. magicstick plays macros itself, so they work on any computer, without the magicstick-ui utility.
+
+This line, added to the `[APPLE_KEY_FN]` section, makes <kbd>Fn</kbd> \+ <kbd>G</kbd> search the web for the text you have selected in your browser. It copies the text, opens a new tab, pastes the text there and presses <kbd>Enter</kbd>:
+
+```
+HID_KEY_G = macro(HID_KEY_CONTROL_LEFT+HID_KEY_C, 100ms, HID_KEY_CONTROL_LEFT+HID_KEY_T, 300ms, HID_KEY_CONTROL_LEFT+HID_KEY_V, HID_KEY_ENTER)
+```
+
+And this one makes <kbd>Fn</kbd> \+ <kbd>C</kbd> copy the selected text, switch to the previous window and paste the text there:
+
+```
+HID_KEY_C = macro(HID_KEY_CONTROL_LEFT+HID_KEY_C, 100ms, HID_KEY_ALT_LEFT+HID_KEY_TAB, 300ms, HID_KEY_CONTROL_LEFT+HID_KEY_V)
+```
+
+Each step can be:
+
+
+|Step|Example|What it does|
+|:---|:---|:---|
+|A key or key combination|`HID_KEY_CONTROL_LEFT+HID_KEY_C`|Presses and releases it.|
+|A multimedia key|`HID_USAGE_CONSUMER_MUTE`|Presses and releases it. It cannot be combined with other keys using `+`.|
+|A pause|`300ms`|Waits before the next step, here for 300 milliseconds (1000ms is one second). Write it without a space.|
+|A held key|`HID_KEY_ALT_LEFT(HID_KEY_TAB, 50ms, HID_KEY_TAB)`|Holds down the key or key combination before the brackets while the steps inside them are played.|
+
+**Pauses** give the computer time to react, for example to open a new tab or switch windows. If a macro works only some of the time, add a pause or make it longer.
+
+**Held keys** are for shortcuts where one key stays down while you press others. For example, <kbd>Fn</kbd> \+ <kbd>T</kbd> holds <kbd>Alt</kbd> and presses <kbd>Tab</kbd> twice, which switches to the window before the previous one:
+
+```
+HID_KEY_T = macro(HID_KEY_ALT_LEFT(HID_KEY_TAB, 50ms, HID_KEY_TAB))
+```
+
+Programs with two-part shortcuts are another use. In Visual Studio Code, <kbd>Ctrl</kbd> \+ <kbd>K</kbd>, <kbd>Ctrl</kbd> \+ <kbd>C</kbd> comments the selected lines and <kbd>Ctrl</kbd> \+ <kbd>K</kbd>, <kbd>Ctrl</kbd> \+ <kbd>U</kbd> uncomments them. These lines put the first on <kbd>Fn</kbd> \+ <kbd>/</kbd> and the second on <kbd>Fn</kbd> \+ <kbd>Shift</kbd> \+ <kbd>/</kbd>:
+
+```
+[APPLE_KEY_FN]
+HID_KEY_SLASH = macro(HID_KEY_CONTROL_LEFT(HID_KEY_K, HID_KEY_C))
+
+[APPLE_KEY_FN+HID_KEY_SHIFT_LEFT]
+[APPLE_KEY_FN+HID_KEY_SHIFT_RIGHT]
+HID_KEY_SLASH = macro(HID_KEY_CONTROL_LEFT(HID_KEY_K, HID_KEY_U))
+```
+
+(Your keymap already has an `[APPLE_KEY_FN]` section, so add the first `HID_KEY_SLASH` line to it rather than writing a second one.)
+
+The brackets can also hold just a pause: `macro(HID_KEY_SPACE(500ms))` holds <kbd>Space</kbd> down for half a second.
+
+Macros can also mix ordinary and multimedia keys. For example, <kbd>Fn</kbd> \+ <kbd>Q</kbd> mutes the sound and locks the PC:
+
+```
+HID_KEY_Q = macro(HID_USAGE_CONSUMER_MUTE, HID_KEY_GUI_LEFT+HID_KEY_L)
+```
+
+Good to know:
+
+- A macro is played once each time you press its key, even if you keep the key held.
+- Modifier keys that you are holding, such as <kbd>Shift</kbd>, do not affect the macro.
+- What you type while a macro is playing is sent after it finishes.
+- A macro can have up to 32 steps, and its pauses can add up to 5 seconds at most.
+- Text in double quotes and Apple keys cannot be used in a macro.
+- Like all [key names](#how-a-keymap-is-written), the names in a macro refer to key positions on a US keyboard. With another keyboard layout, a letter key may type a different letter.
+
+> **Warning:** Do not write a password or PIN as a macro. As with text, anyone who plugs magicstick into a PC with the magicstick-ui utility can read it.
 
 ### Numeric Keypad Keys
 
