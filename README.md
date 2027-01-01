@@ -16,13 +16,10 @@ This project started as a Raspberry Pi microcontroller experiment that would hel
 
 #### The magicstick USB dongle:
 
-<a href="docs/1.png"><img src="docs/1.png" width="160" /></a>
-<a href="docs/2.png"><img src="docs/2.png" width="160" /></a>
-<a href="docs/3.png"><img src="docs/3.png" width="160" /></a>
-<a href="docs/4.png"><img src="docs/4.png" width="160" /></a>
-<a href="docs/5.png"><img src="docs/5.png" width="160" /></a>
+<a href="docs/4.png"><img src="docs/4.png" height="240" alt="The dongle with its two USB cables attached" /></a>
+<a href="docs/5.png"><img src="docs/5.png" height="240" alt="The dongle lying on an Apple keyboard" /></a>
 
-The dongle dimensions are 65×26×8mm. The USB cable connecting to the keyboard is optional as magicstick can also connect wirelessly. There is one operation LED and a button.
+The dongle measures 65×26×8mm and has a button and a status LED. It plugs into the PC through its micro-USB port. The keyboard connects to the USB-C port, or wirelessly over Bluetooth without a cable.
 
 #### The magicstick-ui Windows utility:
 
